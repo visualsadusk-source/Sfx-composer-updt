@@ -1,16 +1,16 @@
 {
   "product": "SFX Composer",
   "extension_id": "com.sfxcomposer.panel",
-  "latest_version": "2.2.0",
+  "latest_version": "2.2.2",
   "minimum_version": "2.0.0",
-  "release_date": "2026-11-26",
+  "release_date": "2026-12-01",
   "mandatory": false,
   "release_notes_url": "https://github.com/visualsadusk-source/Sfx-composer-updt/releases",
   "changelog": [
-    "SFX Composer v2.2.0 is up to date.",
-    "SFX Timeline Preset Manager: Save, export, and restore reusable multi-track SFX arrangements.",
-    "Inline Timeline Layer Color Labeling directly inside the main SFX Library.",
-    "Online Downloader tool with multi-platform detection, format/quality controls, and clip trimming."
+    "AI Audio Enhance 2.0: Automatic timeline audio detection, one-click restoration, A/B preview, and Ollama Local AI orchestration.",
+    "Global Announcement Popups: Automatic in-plugin notifications for creator messages and updates.",
+    "Streamlined Update Flow: GitHub version detection with one-click website download integration.",
+    "Native Electron Browser embedding fixes, Auto Save 30s reliability, and UI polish."
   ],
   "downloads": {}
 }
