@@ -9,8 +9,10 @@
   pointer-events: auto !important;
   display: flex !important;
   align-items: center !important;
+  gap: 8px !important;
   width: 100% !important;
   max-width: 100% !important;
+  padding: 6px 12px !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
 }
@@ -21,10 +23,25 @@
   white-space: nowrap;
 }
 .sfx-profile {
-  flex: 0 0 auto !important;
+  flex: 0 1 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
   margin-left: auto !important;
-  min-width: 0;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   white-space: nowrap;
+}
+.sfx-profile__name {
+  min-width: 0;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sfx-profile__avatar {
+  flex: 0 0 auto;
 }
 #sfx-header-menu {
   position: relative !important;
@@ -32,13 +49,14 @@
   pointer-events: auto !important;
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-  flex: 1 1 0%;
+  gap: 5px;
+  margin-left: 4px;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
+  padding: 2px 0;
 }
 #sfx-header-menu::-webkit-scrollbar {
   display: none;
@@ -48,23 +66,23 @@
   align-items: center;
   flex: 0 0 auto;
   gap: 5px;
-  height: 26px;
+  height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--sfx-border-strong, var(--sfx-border));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--sfx-text, #fff);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--sfx-text-secondary, rgba(226, 232, 240, 0.85));
   font: 600 11px/1 var(--sfx-font, -apple-system, 'Segoe UI', system-ui, sans-serif);
   cursor: pointer;
   white-space: nowrap;
   opacity: 1;
   visibility: visible;
-  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease, transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background 50ms ease-out, border-color 50ms ease-out, color 50ms ease-out;
 }
 .sfx-hm__btn:hover:not(:disabled) {
-  background: var(--sfx-surface-hover);
-  border-color: var(--sfx-border-strong);
-  color: var(--sfx-text);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(22, 139, 255, 0.45);
+  color: var(--sfx-text, #ffffff);
 }
 .sfx-hm__btn:disabled {
   opacity: 0.5;
@@ -72,33 +90,42 @@
 }
 .sfx-hm__btn[aria-pressed='true'],
 .sfx-hm__btn.is-active {
-  background: var(--sfx-accent) !important;
-  border-color: var(--sfx-accent) !important;
-  color: var(--sfx-text-on-accent) !important;
+  background: rgba(22, 139, 255, 0.22) !important;
+  border-color: rgba(22, 139, 255, 0.8) !important;
+  color: #38bdf8 !important;
   opacity: 1 !important;
-  box-shadow: 0 2px 8px var(--sfx-accent-35, var(--sfx-accent-35)) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(22, 139, 255, 0.28) !important;
 }
 .sfx-hm__btn[aria-pressed='true']:hover,
 .sfx-hm__btn.is-active:hover {
-  background: var(--sfx-brand-gradient-hover, var(--sfx-accent-hover)) !important;
+  background: rgba(22, 139, 255, 0.28) !important;
+  border-color: #168bff !important;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px var(--sfx-accent-35) !important;
+  box-shadow: 0 4px 12px rgba(22, 139, 255, 0.34) !important;
 }
 .sfx-hm__btn svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   flex: 0 0 auto;
 }
-/* Medium-wide panel: compact pill padding so all 7 labeled tabs fit cleanly. */
-@media (max-width: 960px) {
+/* Medium-wide panel (e.g. 964px): compact padding & gaps so logo, tabs, and profile never clip. */
+@media (max-width: 980px) {
+  .sfx-shell__header {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+  }
   #sfx-header-menu {
-    gap: 3px;
-    margin-left: 4px;
+    gap: 4px !important;
+    margin-left: 2px;
   }
   .sfx-hm__btn {
     padding: 0 7px;
     gap: 4px;
     font-size: 10.5px;
+  }
+  .sfx-profile__name {
+    max-width: 110px;
   }
 }
 /* Docked / narrow panel: icon-only pills with tooltips so username & all tabs stay unclipped. */
@@ -109,21 +136,30 @@
   .sfx-hm__btn {
     padding: 0 8px;
   }
+  .sfx-profile__name {
+    max-width: 85px;
+  }
 }
-/* Ultra-narrow panel (320px-460px): compact header & username truncation. */
-@media (max-width: 460px) {
+/* Ultra-narrow panel (320px-480px): compact header & username truncation. */
+@media (max-width: 480px) {
   .sfx-shell__header {
-    padding: 6px 8px !important;
-    gap: 5px !important;
+    padding: 5px 8px !important;
+    gap: 4px !important;
   }
   .sfx-shell__title {
-    font-size: 14px !important;
+    font-size: 13px !important;
   }
   .sfx-profile__name {
-    max-width: 68px !important;
+    max-width: 60px !important;
   }
   .sfx-hm__btn {
     padding: 0 6px;
+  }
+  #sfx-header-menu.sfx-hm--icons .sfx-hm__btn,
+  .sfx-hm__util-btn {
+    width: 24px !important;
+    height: 24px !important;
+    flex: 0 0 24px !important;
   }
 }
 
@@ -144,6 +180,35 @@ html.sfx-has-header-menu #sfx-ai-assistant {
 /* The Browser view starts under the top bar so the menu stays reachable. */
 html.sfx-has-header-menu #sfx-browser {
   top: var(--sfx-hm-bottom, 0px);
+}
+
+/* Prevent underlying SFX Library from flashing through during tool-to-tool switches */
+html.sfx-has-tool-open .sfx-library {
+  visibility: hidden;
+}
+
+/* ── Ultra-Fast Lightweight Feature Panel Reveal (no opacity: 0 bleed-through) ── */
+@keyframes sfxPanelReveal {
+  from {
+    opacity: 1;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html.sfx-has-header-menu #sfx-browser.is-open,
+html.sfx-has-header-menu #sfx-ai-assistant__panel.is-open,
+html.sfx-has-header-menu #sfx-online-downloader.sfx-dl.is-open,
+html.sfx-has-header-menu #sfx-preset-manager.sfx-pm.is-open,
+html.sfx-has-header-menu #sfx-bgm-flow.sfx-bf.is-open,
+html.sfx-has-header-menu #sfx-analytics.sfx-an.is-open,
+html.sfx-has-header-menu #sfx-audio-tools.sfx-au.is-open,
+html.sfx-has-header-menu #sfx-scene-designer.sfx-sd.is-open {
+  animation: sfxPanelReveal 60ms ease-out both !important;
+  will-change: transform;
 }
 
 /* ─────────────────────────────────────────────────────────

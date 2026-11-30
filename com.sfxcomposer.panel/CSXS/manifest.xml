@@ -13,10 +13,10 @@
 <ExtensionManifest Version="9.0"
                    ExtensionBundleId="com.sfxcomposer.panel"
                    ExtensionBundleName="SFX Composer"
-                   ExtensionBundleVersion="2.2.0"
+                   ExtensionBundleVersion="2.2.2"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.sfxcomposer.panel.main" Version="2.2.0" />
+    <Extension Id="com.sfxcomposer.panel.main" Version="2.2.2" />
   </ExtensionList>
 
   <ExecutionEnvironment>

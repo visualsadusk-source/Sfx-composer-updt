@@ -8,7 +8,7 @@
   flex-direction: column;
   background: var(--sfx-surface-raised);
   border: 1px solid var(--sfx-border);
-  padding: 6px 12px 8px;
+  padding: 5px 10px 6px;
   box-sizing: border-box;
   user-select: none;
   font-family: var(--sfx-font);
@@ -25,8 +25,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
-  height: 20px;
+  margin-bottom: 5px;
+  height: 19px;
 }
 
 .sfx-ll__title-wrap {
@@ -49,6 +49,24 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--sfx-text-secondary);
+}
+
+.sfx-ll__status {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--sfx-text-muted);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--sfx-surface-sunken);
+  border: 1px solid var(--sfx-border);
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sfx-ll__status.is-active {
+  color: var(--sfx-text);
+  border-color: var(--sfx-accent-35);
 }
 
 .sfx-ll__settings-btn {
@@ -110,19 +128,231 @@
   background: var(--sfx-accent);
   color: var(--sfx-text-on-accent);
   border-color: var(--sfx-accent);
-  box-shadow: 0 0 10px var(--sfx-accent-35);
+  box-shadow: 0 0 8px var(--sfx-accent-35);
+}
+
+/* ── Compact Tab Panels ── */
+.sfx-ll__panel {
+  display: none;
+  width: 100%;
+  min-height: 16px;
+  align-items: center;
+}
+.sfx-ll__panel.is-active {
+  display: flex;
+}
+
+/* Clear Cache Panel (Compact) */
+.sfx-ll__panel--cache {
+  padding: 1px 0;
+}
+.sfx-ll__cache-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.sfx-ll__cache-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  height: 23px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #1e1214;
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  cursor: pointer;
+  font: 600 11px/1 var(--sfx-font);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.sfx-ll__cache-btn:hover:not(:disabled) {
+  background: #2b1619;
+  border-color: rgba(239, 68, 68, 0.7);
+}
+.sfx-ll__cache-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.sfx-ll__broom-icon {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+.sfx-ll__cache-txt-red {
+  color: #ef4444;
+  font-weight: 700;
+}
+.sfx-ll__cache-txt-white {
+  color: #f3f4f6;
+  font-weight: 600;
+}
+.sfx-ll__cache-status {
+  font-size: 10px;
+  color: var(--sfx-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  flex: 0 1 auto;
+}
+.sfx-ll__cache-status.is-ok {
+  color: #34d399;
+}
+.sfx-ll__cache-status.is-error {
+  color: #fca5a5;
+}
+
+/* S — Auto Save Panel */
+.sfx-ll__panel--autosave {
+  padding: 1px 0;
+}
+.sfx-ll__as-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 23px;
+}
+.sfx-ll__as-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sfx-ll__as-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sfx-text, #f3f4f6);
+}
+.sfx-ll__as-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--sfx-text-muted, #9aa4b8);
+  font: 700 10px/1 var(--sfx-font);
+  cursor: pointer;
+}
+.sfx-ll__as-toggle.is-on {
+  color: #38bdf8;
+}
+.sfx-ll__as-track {
+  position: relative;
+  display: inline-block;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 220ms ease-in-out, border-color 220ms ease-in-out;
+}
+.sfx-ll__as-toggle.is-on .sfx-ll__as-track {
+  background: rgba(22, 139, 255, 0.24);
+  border-color: rgba(22, 139, 255, 0.72);
+}
+.sfx-ll__as-knob {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #9ca3af;
+  transform: translateY(-50%) translateX(0);
+  transition: transform 220ms ease-in-out, background 220ms ease-in-out;
+}
+.sfx-ll__as-toggle.is-on .sfx-ll__as-knob {
+  background: #38bdf8;
+  transform: translateY(-50%) translateX(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sfx-ll__as-track,
+  .sfx-ll__as-knob {
+    transition: none;
+  }
+}
+.sfx-ll__as-status {
+  font-size: 10px;
+  color: var(--sfx-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.sfx-ll__as-status.is-saving { color: #60a5fa; }
+.sfx-ll__as-status.is-saved { color: #34d399; }
+.sfx-ll__as-status.is-dirty { color: #fbbf24; }
+.sfx-ll__as-status.is-error { color: #fca5a5; }
+
+/* Crash Recovery Banner */
+.sfx-ll__recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(22, 139, 255, 0.12);
+  border: 1px solid rgba(22, 139, 255, 0.35);
+  font-size: 10.5px;
+}
+.sfx-ll__recovery-txt {
+  color: var(--sfx-text, #f3f4f6);
+  font-weight: 500;
+}
+.sfx-ll__recovery-btns {
+  display: inline-flex;
+  gap: 5px;
+}
+.sfx-ll__rec-btn {
+  appearance: none;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--sfx-border, rgba(255, 255, 255, 0.14));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--sfx-text, #f3f4f6);
+  font: 600 10px/1 var(--sfx-font);
+  cursor: pointer;
+}
+.sfx-ll__rec-btn.is-primary {
+  background: #168bff;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* O, T Minimal Empty State Panels */
+.sfx-ll__panel--empty {
+  height: 20px;
+  padding: 0 4px;
+}
+.sfx-ll__empty-text {
+  font-size: 10.5px;
+  color: var(--sfx-text-muted);
+  letter-spacing: 0.01em;
 }
 
 /* ── Segmented Color Bar Strip ── */
 .sfx-ll__strip {
   display: flex;
   width: 100%;
-  height: 18px;
-  border-radius: 6px;
+  height: 16px;
+  border-radius: 5px;
   overflow: hidden;
   border: 1px solid var(--sfx-border);
   background: var(--sfx-surface-sunken);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .sfx-ll__swatch {

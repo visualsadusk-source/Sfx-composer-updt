@@ -5,7 +5,8 @@
   padding: 12px;
   border-radius: 10px;
   border: 1px solid var(--sfx-border, rgba(255, 255, 255, 0.1));
-  background: rgba(16, 18, 24, 0.95);
+  background: var(--sfx-surface-raised, #18181f);
+  color: var(--sfx-text, #e8e8e8);
 }
 .sfx-es__head {
   display: flex;
@@ -103,22 +104,29 @@
   height: 26px;
   padding: 0 10px;
   border-radius: 6px;
-  border: 1px solid var(--sfx-border, var(--sfx-border));
-  background: transparent;
-  color: inherit;
+  border: 1px solid var(--sfx-border);
+  background: var(--sfx-surface-sunken);
+  color: var(--sfx-text);
   font: 600 10px/1 inherit;
   cursor: pointer;
   margin: 0 6px 6px 0;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.sfx-es__btn:hover:not(:disabled) {
+  background: var(--sfx-surface-hover);
+  border-color: var(--sfx-border-strong);
 }
 .sfx-es__btn--primary {
   background: var(--sfx-accent);
-  border-color: transparent;
-  color: var(--sfx-text-on-accent);
+  border-color: var(--sfx-accent);
+  color: var(--sfx-text-on-accent, #ffffff);
 }
 .sfx-es__btn--accent {
   background: var(--sfx-accent);
-  border-color: transparent;
-  color: var(--sfx-text);
+  border-color: var(--sfx-accent);
+  color: var(--sfx-text-on-accent, #ffffff);
 }
 .sfx-es__btn--small {
   height: 22px;

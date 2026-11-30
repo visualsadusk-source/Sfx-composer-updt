@@ -2,7 +2,7 @@
  * SFX Box host runtime — generated file, do not edit.
  *
  * Built from src/host/ by scripts/build-host.mjs.
- * Version 2.2.0
+ * Version 2.2.1
  * Sources: 00-prelude.jsx, 10-json.jsx, 20-premiere.jsx, 30-aftereffects.jsx, 40-dispatch.jsx
  */
 
@@ -39,7 +39,7 @@ var SFXBox = (function (existing) {
   var ns = existing || {};
 
   /** Version of the host bundle; replaced at build time from package.json. */
-  ns.VERSION = '2.2.0';
+  ns.VERSION = '2.2.1';
 
   /** Must match REPLY_MAGIC in src/shared/protocol/envelope.ts. */
   ns.REPLY_MAGIC = '@@SFXBOX_REPLY@@';
@@ -1265,13 +1265,14 @@ SFXBox.premiere = (function () {
     }
     var rawCount = selected ? (selected.numItems !== undefined ? selected.numItems : selected.length) : 0;
     var clips = [];
+    var nonAudioCount = 0;
     var i; var t; var c;
     for (i = 0; i < rawCount; i += 1) {
       var clip = selected[i];
       if (!clip) continue;
       var isAudio = false;
       try { isAudio = clip.mediaType === 'Audio' || Number(clip.type) === 2; } catch (eType) {}
-      if (!isAudio) continue; // Linked video is ignored; its selected audio mate is included.
+      if (!isAudio) { nonAudioCount += 1; continue; } // Linked/unlinked video is skipped safely.
       var trackIndex = -1;
       var clipIndex = -1;
       // TrackItem does not expose its owning track. Locate it by identity/node
@@ -1312,22 +1313,33 @@ SFXBox.premiere = (function () {
 
       clips.push({
         name: String(clip.name || ''),
+        mediaType: 'Audio',
+        hasAudio: true,
         trackIndex: trackIndex,
         trackNumber: trackIndex >= 0 ? trackIndex + 1 : 0,
         clipIndex: clipIndex,
         timelineStart: tlStart,
         timelineEnd: tlEnd,
+        startSeconds: tlStart,
         duration: tlDuration,
+        durationSeconds: tlDuration,
         sourceIn: sourceIn,
         sourceOut: sourceOut,
         sourceMediaPath: mediaPath,
+        filePath: mediaPath,
         nodeId: String(clip.nodeId || ''),
         playbackSpeed: playbackSpeed
       });
     }
+    var hasVideoOnly = rawCount > 0 && clips.length === 0;
+    var emptyReason = hasVideoOnly
+      ? 'Selected layer is video-only (no audio). Select an audio clip on the timeline.'
+      : 'No audio layer selected. Select an audio clip on the timeline to enhance.';
     return { present: true, host: 'premiere', sequenceName: String(seq.name),
-      frameRate: sequenceFrameRate(seq), count: clips.length, clips: clips,
-      reason: clips.length ? '' : 'No audio clips are selected in the active sequence.' };
+      frameRate: sequenceFrameRate(seq), selectedCount: rawCount, nonAudioCount: nonAudioCount,
+      hasVideoOnly: hasVideoOnly,
+      count: clips.length, clips: clips,
+      reason: clips.length ? '' : emptyReason };
   };
 
   /* ---- SFX Timeline Preset Manager (Capture & Restore) ---- */
@@ -1398,22 +1410,55 @@ SFXBox.premiere = (function () {
             try { if (typeof clip.getSpeed === 'function') playbackSpeed = Number(clip.getSpeed()) || 1; } catch (eSpeed) {}
 
             var gainDb = 0;
+            var effects = [];
             try {
               if (clip.components) {
                 var compIdx, propIdx;
                 for (compIdx = 0; compIdx < clip.components.numItems; compIdx += 1) {
                   var comp = clip.components[compIdx];
-                  if (comp && String(comp.displayName) === 'Volume') {
+                  if (!comp) continue;
+                  var effObj = {
+                    index: compIdx,
+                    displayName: String(comp.displayName || ''),
+                    matchName: String(comp.matchName || ''),
+                    properties: []
+                  };
+                  if (comp.properties) {
                     for (propIdx = 0; propIdx < comp.properties.numItems; propIdx += 1) {
                       var prop = comp.properties[propIdx];
-                      if (prop && String(prop.displayName) === 'Level') {
-                        var val = prop.getValue();
-                        if (val !== undefined && val !== null) {
-                          gainDb = Number(val) || 0;
-                        }
+                      if (!prop) continue;
+                      var pName = String(prop.displayName || '');
+                      var pVal = null;
+                      try { pVal = prop.getValue(); } catch (eV) {}
+                      if (String(comp.displayName) === 'Volume' && pName === 'Level' && pVal !== undefined && pVal !== null) {
+                        gainDb = Number(pVal) || 0;
                       }
+                      var isTV = false;
+                      var kfs = [];
+                      try {
+                        if (typeof prop.isTimeVarying === 'function') isTV = !!prop.isTimeVarying();
+                        if (isTV && typeof prop.getKeys === 'function') {
+                          var keys = prop.getKeys();
+                          if (keys && keys.length) {
+                            for (var ki = 0; ki < keys.length; ki += 1) {
+                              var kt = seconds(keys[ki]);
+                              var kv = null;
+                              try { kv = prop.getValueAtKey(keys[ki]); } catch (eKv) {}
+                              kfs.push({ offsetSeconds: Math.max(0, kt - tlStart), value: kv });
+                            }
+                          }
+                        }
+                      } catch (eKf) {}
+                      effObj.properties.push({
+                        displayName: pName,
+                        matchName: String(prop.matchName || ''),
+                        value: pVal,
+                        isTimeVarying: isTV,
+                        keyframes: kfs
+                      });
                     }
                   }
+                  effects.push(effObj);
                 }
               }
             } catch (eGain) {}
@@ -1429,9 +1474,11 @@ SFXBox.premiere = (function () {
               duration: tlDuration,
               sourceIn: sourceIn,
               sourceOut: sourceOut,
+              mediaPath: mediaPath,
               sourceMediaPath: mediaPath,
               playbackSpeed: playbackSpeed,
               gainDb: gainDb,
+              effects: effects,
               nodeId: String(clip.nodeId || '')
             });
           } catch (eC) {}
@@ -1482,12 +1529,29 @@ SFXBox.premiere = (function () {
         durationSeconds: cItem.duration,
         sourceIn: cItem.sourceIn,
         sourceOut: cItem.sourceOut,
+        mediaPath: cItem.mediaPath || cItem.sourceMediaPath,
         sourceMediaPath: cItem.sourceMediaPath,
         playbackSpeed: cItem.playbackSpeed || 1,
         gainDb: cItem.gainDb || 0,
+        effects: cItem.effects || [],
         nodeId: cItem.nodeId
       });
     }
+
+    var tlWidth = 1920;
+    var tlHeight = 1080;
+    var tlSampleRate = 48000;
+    try {
+      var seqSet = seq.getSettings();
+      if (seqSet) {
+        if (seqSet.videoFrameWidth) tlWidth = Number(seqSet.videoFrameWidth);
+        if (seqSet.videoFrameHeight) tlHeight = Number(seqSet.videoFrameHeight);
+        if (seqSet.audioSampleRate) tlSampleRate = Number(seqSet.audioSampleRate);
+      }
+    } catch (eSet) {}
+    var gcdVal = function (a, b) { return b === 0 ? a : gcdVal(b, a % b); };
+    var g = gcdVal(Math.round(tlWidth), Math.round(tlHeight)) || 1;
+    var aspectStr = Math.round(tlWidth / g) + ':' + Math.round(tlHeight / g);
 
     return {
       ok: true,
@@ -1495,6 +1559,14 @@ SFXBox.premiere = (function () {
       sequenceName: String(seq.name),
       playheadSeconds: playheadSeconds(seq),
       frameRate: sequenceFrameRate(seq),
+      timelineConfig: {
+        width: tlWidth,
+        height: tlHeight,
+        aspectRatio: aspectStr,
+        frameRate: sequenceFrameRate(seq),
+        audioSampleRate: tlSampleRate,
+        sequenceName: String(seq.name)
+      },
       summary: {
         clipCount: normalizedClips.length,
         trackCount: tracksList.length,
@@ -1537,21 +1609,92 @@ SFXBox.premiere = (function () {
 
     for (i = 0; i < clips.length; i += 1) {
       var clip = clips[i];
+      var clipPath = clip.mediaPath || clip.sourceMediaPath;
       var targetStart = anchor + Number(clip.relativeStartSeconds || 0);
+      var targetTrackNum = clip.trackNumber || (clip.trackIndex !== undefined ? clip.trackIndex + 1 : 1);
+      while (seq.audioTracks && targetTrackNum > seq.audioTracks.numTracks) {
+        if (!tryAddAudioTrack(seq)) break;
+      }
       var res = api.importSfx({
-        path: clip.mediaPath,
+        path: clipPath,
         startSeconds: targetStart,
-        trackNumber: clip.trackNumber || (clip.trackIndex !== undefined ? clip.trackIndex + 1 : 1),
+        trackNumber: targetTrackNum,
         trim: (clip.sourceOut > clip.sourceIn) ? { inSeconds: clip.sourceIn, outSeconds: clip.sourceOut } : null,
         gainDb: Number(clip.gainDb) || 0,
         snapToFrame: true,
         preventDuplicate: false
       });
+      if (SFXBox.isFailure(res) && (res.code === 'host/track-busy' || res.code === 'host/no-such-track')) {
+        // Non-destructive fallback: find next free audio track starting from targetTrackNum
+        res = api.importSfx({
+          path: clipPath,
+          startSeconds: targetStart,
+          firstTrack: targetTrackNum,
+          trim: (clip.sourceOut > clip.sourceIn) ? { inSeconds: clip.sourceIn, outSeconds: clip.sourceOut } : null,
+          gainDb: Number(clip.gainDb) || 0,
+          snapToFrame: true,
+          preventDuplicate: false
+        });
+      }
 
       if (SFXBox.isFailure(res)) {
         failedCount += 1;
         results.push({ name: clip.name, placed: false, error: res.message || 'Import failed' });
       } else {
+        // Restore clip effects, parameters, and keyframes in order
+        if (clip.effects && clip.effects.length && seq.audioTracks) {
+          try {
+            var placedTrack = seq.audioTracks[(res.laneIndex !== undefined ? res.laneIndex - 1 : targetTrackNum - 1)];
+            if (placedTrack && placedTrack.clips) {
+              var placedClip = null;
+              for (var pc = placedTrack.clips.numItems - 1; pc >= 0; pc -= 1) {
+                var cand = placedTrack.clips[pc];
+                if (cand && Math.abs(seconds(cand.start) - targetStart) < 0.15) {
+                  placedClip = cand;
+                  break;
+                }
+              }
+              if (placedClip && placedClip.components) {
+                for (var ei = 0; ei < clip.effects.length; ei += 1) {
+                  var eff = clip.effects[ei];
+                  var targetComp = null;
+                  for (var ci = 0; ci < placedClip.components.numItems; ci += 1) {
+                    var cObj = placedClip.components[ci];
+                    if (cObj && (String(cObj.matchName) === eff.matchName || String(cObj.displayName) === eff.displayName)) {
+                      targetComp = cObj;
+                      break;
+                    }
+                  }
+                  if (targetComp && targetComp.properties && eff.properties) {
+                    for (var pi = 0; pi < eff.properties.length; pi += 1) {
+                      var ep = eff.properties[pi];
+                      for (var tpi = 0; tpi < targetComp.properties.numItems; tpi += 1) {
+                        var tp = targetComp.properties[tpi];
+                        if (tp && (String(tp.displayName) === ep.displayName || (ep.matchName && String(tp.matchName) === ep.matchName))) {
+                          try {
+                            if (ep.isTimeVarying && ep.keyframes && ep.keyframes.length && typeof tp.setTimeVarying === 'function') {
+                              tp.setTimeVarying(true);
+                              for (var ki = 0; ki < ep.keyframes.length; ki += 1) {
+                                var kf = ep.keyframes[ki];
+                                var kTime = new Time();
+                                kTime.seconds = targetStart + Number(kf.offsetSeconds || 0);
+                                if (typeof tp.addKey === 'function') tp.addKey(kTime);
+                                if (typeof tp.setValueAtKey === 'function') tp.setValueAtKey(kTime, kf.value, true);
+                              }
+                            } else if (ep.value !== null && ep.value !== undefined && typeof tp.setValue === 'function') {
+                              tp.setValue(ep.value, true);
+                            }
+                          } catch (eProp) {}
+                          break;
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          } catch (eEff) {}
+        }
         placedCount += 1;
         results.push({ name: clip.name, placed: true, startSeconds: targetStart, laneIndex: res.laneIndex });
       }
@@ -1571,23 +1714,116 @@ SFXBox.premiere = (function () {
 
   /* ---- Timeline Layer Color Labels ---- */
 
+  var PREMIERE_INDEX_TO_KEY = {
+    6: 'red',
+    15: 'yellow',
+    13: 'green',
+    9: 'blue',
+    8: 'purple',
+    7: 'orange',
+    12: 'neutral'
+  };
+
+  api.getLabelPalette = function () {
+    var nativeLabels = [
+      { index: 6, key: 'red', name: 'Rose', hex: '#ff3b30' },
+      { index: 15, key: 'yellow', name: 'Yellow', hex: '#ffcc00' },
+      { index: 13, key: 'green', name: 'Green', hex: '#34c759' },
+      { index: 9, key: 'blue', name: 'Blue', hex: '#007aff' },
+      { index: 8, key: 'purple', name: 'Purple', hex: '#af52de' },
+      { index: 7, key: 'orange', name: 'Mango', hex: '#ff9500' },
+      { index: 12, key: 'neutral', name: 'Tan', hex: '#8e8e93' }
+    ];
+    try {
+      if (app && app.properties && typeof app.properties.getProperty === 'function') {
+        for (var i = 0; i < nativeLabels.length; i += 1) {
+          var pName = app.properties.getProperty('BE.Prefs.LabelNames.' + nativeLabels[i].index);
+          if (pName) nativeLabels[i].name = String(pName);
+          var pCol = app.properties.getProperty('BE.Prefs.LabelColors.' + nativeLabels[i].index);
+          if (pCol && /^#[0-9a-f]{6}$/i.test(String(pCol))) nativeLabels[i].hex = String(pCol);
+        }
+      }
+    } catch (ePref) {}
+    return { ok: true, host: 'premiere', labels: nativeLabels };
+  };
+
   api.getSelectedTimelineLabel = function () {
     var seq = activeSequence();
-    if (!seq) return { ok: false, count: 0, labelIndex: -1, reason: 'No active sequence' };
+    if (!seq) {
+      return {
+        ok: false,
+        host: 'premiere',
+        timelineName: '',
+        count: 0,
+        labelIndex: -1,
+        colorKey: '',
+        mixed: false,
+        selectedNames: [],
+        reason: 'No active sequence'
+      };
+    }
     var sel;
-    try { sel = seq.getSelection(); } catch (e) { return { ok: false, count: 0, labelIndex: -1, reason: e.message }; }
+    try { sel = seq.getSelection(); } catch (e) {
+      return {
+        ok: false,
+        host: 'premiere',
+        timelineName: String(seq.name || ''),
+        count: 0,
+        labelIndex: -1,
+        colorKey: '',
+        mixed: false,
+        selectedNames: [],
+        reason: e.message
+      };
+    }
     var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
-    if (count === 0) return { ok: true, host: 'premiere', count: 0, labelIndex: -1 };
-    var first = sel[0];
+    if (count === 0) {
+      return {
+        ok: true,
+        host: 'premiere',
+        timelineName: String(seq.name || ''),
+        count: 0,
+        labelIndex: -1,
+        colorKey: '',
+        mixed: false,
+        selectedNames: []
+      };
+    }
+
     var labelIdx = -1;
-    try {
-      if (first && typeof first.getColorLabel === 'function') {
-        labelIdx = Number(first.getColorLabel());
-      } else if (first && first.projectItem && typeof first.projectItem.getColorLabel === 'function') {
-        labelIdx = Number(first.projectItem.getColorLabel());
+    var mixed = false;
+    var selectedNames = [];
+    for (var i = 0; i < count; i += 1) {
+      var item = sel[i];
+      if (!item) continue;
+      if (selectedNames.length < 4 && item.name) {
+        selectedNames.push(String(item.name));
       }
-    } catch (e2) {}
-    return { ok: true, host: 'premiere', count: count, labelIndex: labelIdx };
+      var idx = -1;
+      try {
+        if (typeof item.getColorLabel === 'function') {
+          idx = Number(item.getColorLabel());
+        } else if (item.projectItem && typeof item.projectItem.getColorLabel === 'function') {
+          idx = Number(item.projectItem.getColorLabel());
+        }
+      } catch (e2) {}
+      if (idx >= 0) {
+        if (labelIdx === -1) labelIdx = idx;
+        else if (labelIdx !== idx) mixed = true;
+      }
+    }
+
+    var colorKey = (!mixed && labelIdx >= 0 && PREMIERE_INDEX_TO_KEY[labelIdx]) ? PREMIERE_INDEX_TO_KEY[labelIdx] : '';
+    return {
+      ok: true,
+      host: 'premiere',
+      timelineName: String(seq.name || ''),
+      count: count,
+      labelIndex: mixed ? -1 : labelIdx,
+      colorKey: colorKey,
+      mixed: mixed,
+      selectedNames: selectedNames
+    };
   };
 
   api.setTimelineLabelColor = function (params) {
@@ -1616,6 +1852,7 @@ SFXBox.premiere = (function () {
       targetIdx = Number(params.premiereIndex);
     }
 
+    var mode = params.mode ? String(params.mode).toUpperCase() : 'L';
     var sel;
     try { sel = seq.getSelection(); } catch (e) {
       return SFXBox.fail('host/selection-error', 'Could not read timeline selection.');
@@ -1625,27 +1862,456 @@ SFXBox.premiere = (function () {
       return SFXBox.fail('host/no-selection', 'No clip or layer is selected on the active timeline.');
     }
 
+    var targets = [];
+    var i;
+    if (mode === 'T' && seq.audioTracks) {
+      var matchedTracks = {};
+      for (i = 0; i < count; i += 1) {
+        var sItem = sel[i];
+        if (!sItem) continue;
+        for (var t = 0; t < seq.audioTracks.numTracks; t += 1) {
+          var trk = seq.audioTracks[t];
+          if (!trk || !trk.clips) continue;
+          for (var c = 0; c < trk.clips.numItems; c += 1) {
+            if (trk.clips[c] === sItem || (sItem.nodeId !== undefined && trk.clips[c] && trk.clips[c].nodeId === sItem.nodeId)) {
+              matchedTracks[t] = trk;
+            }
+          }
+        }
+      }
+      for (var tKey in matchedTracks) {
+        if (matchedTracks.hasOwnProperty(tKey)) {
+          var mTrk = matchedTracks[tKey];
+          for (var mc = 0; mc < mTrk.clips.numItems; mc += 1) {
+            targets.push(mTrk.clips[mc]);
+          }
+        }
+      }
+    }
+    if (targets.length === 0) {
+      for (i = 0; i < count; i += 1) {
+        if (sel[i]) targets.push(sel[i]);
+      }
+    }
+
     var updated = 0;
-    for (var i = 0; i < count; i += 1) {
-      var item = sel[i];
+    for (i = 0; i < targets.length; i += 1) {
+      var item = targets[i];
       if (!item) continue;
+      var appliedThis = false;
       try {
         if (typeof item.setColorLabel === 'function') {
           item.setColorLabel(targetIdx);
-          updated += 1;
-        } else if (item.projectItem && typeof item.projectItem.setColorLabel === 'function') {
-          item.projectItem.setColorLabel(targetIdx);
-          updated += 1;
+          appliedThis = true;
         }
       } catch (eC) {}
+      if (appliedThis) updated += 1;
+    }
+
+    if (updated === 0) {
+      return SFXBox.fail(
+        'host/unsupported-here',
+        'Adobe Premiere Pro ExtendScript does not expose per-clip TrackItem.setColorLabel() or app.executeCommand(). Use After Effects or bind Premiere Edit > Label shortcuts.'
+      );
     }
 
     return {
-      ok: updated > 0,
+      ok: true,
       host: 'premiere',
+      mode: mode,
       updatedCount: updated,
-      colorIndex: targetIdx
+      colorIndex: targetIdx,
+      colorKey: params.colorKey ? String(params.colorKey).toLowerCase() : (PREMIERE_INDEX_TO_KEY[targetIdx] || ''),
+      selection: api.getSelectedTimelineLabel()
     };
+  };
+
+  /* ---- Phase 11: Intelligent Music Transitions (Premiere Pro) ---- */
+
+  api.applyBgmTransition = function (params) {
+    var seq = activeSequence();
+    if (!seq) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before applying a music transition.');
+    }
+    params = params || {};
+    var overlapSec = Math.max(0.2, Math.min(10.0, Number(params.durationSeconds) || 2.0));
+    var sel;
+    try { sel = seq.getSelection(); } catch (e) {
+      return SFXBox.fail('host/selection-error', 'Could not read timeline selection.');
+    }
+    var rawCount = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    var audioClips = [];
+    var i;
+    for (i = 0; i < rawCount; i += 1) {
+      var c = sel[i];
+      if (!c) continue;
+      var isAud = false;
+      try { isAud = c.mediaType === 'Audio' || Number(c.type) === 2; } catch (eT) {}
+      if (isAud) audioClips.push(c);
+    }
+    if (audioClips.length < 2) {
+      return SFXBox.fail('host/no-selection', 'Select at least 2 music clips on the timeline to apply a transition.');
+    }
+    audioClips.sort(function (a, b) { return seconds(a.start) - seconds(b.start); });
+
+    var processedPairs = 0;
+    for (i = 0; i < audioClips.length - 1; i += 1) {
+      var clipA = audioClips[i];
+      var clipB = audioClips[i + 1];
+      var endA = seconds(clipA.end);
+      var startB = seconds(clipB.start);
+      var overlapStart = Math.max(seconds(clipA.start), endA - overlapSec);
+
+      // Align clipB to overlap cleanly if there is a gap or mismatch, without touching unrelated clips
+      try {
+        if (Math.abs(startB - overlapStart) > 0.05 && clipB.start !== undefined) {
+          var newStart = new Time();
+          newStart.seconds = overlapStart;
+          clipB.start = newStart;
+        }
+      } catch (eAlign) {}
+
+      // Automate Volume -> Level keyframes for smooth fade-out on A and fade-in on B
+      function automateVolumeFade(clip, t0, t1, fromVal, toVal) {
+        if (!clip || !clip.components) return false;
+        for (var ci = 0; ci < clip.components.numItems; ci += 1) {
+          var comp = clip.components[ci];
+          if (comp && String(comp.displayName) === 'Volume' && comp.properties) {
+            for (var pi = 0; pi < comp.properties.numItems; pi += 1) {
+              var prop = comp.properties[pi];
+              if (prop && String(prop.displayName) === 'Level') {
+                if (typeof prop.setTimeVarying === 'function') prop.setTimeVarying(true);
+                var k0 = new Time(); k0.seconds = t0;
+                var k1 = new Time(); k1.seconds = t1;
+                if (typeof prop.addKey === 'function') { prop.addKey(k0); prop.addKey(k1); }
+                if (typeof prop.setValueAtKey === 'function') {
+                  prop.setValueAtKey(k0, fromVal, true);
+                  prop.setValueAtKey(k1, toVal, true);
+                }
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      automateVolumeFade(clipA, overlapStart, endA, 1.0, 0.0);
+      automateVolumeFade(clipB, overlapStart, overlapStart + overlapSec, 0.0, 1.0);
+      processedPairs += 1;
+    }
+
+    return {
+      ok: processedPairs > 0,
+      host: 'premiere',
+      processedPairs: processedPairs,
+      overlapSeconds: overlapSec,
+      presetId: params.presetId || 'smooth-crossfade'
+    };
+  };
+
+  /**
+   * Apply Music Ending preset ONLY to the ending window [clipEnd - duration, clipEnd]
+   * using native Volume -> Level keyframes, preserving Starting and Middle sections.
+   */
+  api.applyBgmEnding = function (params) {
+    var seq = activeSequence();
+    if (!seq) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before applying a Music Ending preset.');
+    }
+    params = params || {};
+    var target = null;
+    if (params.target && params.target.nodeId) {
+      var wantedId = String(params.target.nodeId);
+      for (var t = 0; t < seq.audioTracks.numTracks && !target; t += 1) {
+        var trk = seq.audioTracks[t];
+        for (var c = 0; c < trk.clips.numItems; c += 1) {
+          var cl = trk.clips[c];
+          if (cl && String(cl.nodeId || '') === wantedId) { target = cl; break; }
+        }
+      }
+    }
+    if (!target) {
+      var selInfo = findSelectedAudioClip(seq);
+      if (selInfo.found) target = selInfo.found.clip;
+    }
+    if (!target) {
+      return SFXBox.fail('host/no-selection', 'Select a music clip on the timeline to apply the Music Ending preset.');
+    }
+
+    var clipStart = seconds(target.start);
+    var clipEnd = seconds(target.end);
+    var clipDur = Math.max(0.2, clipEnd - clipStart);
+    var endDur = Math.min(clipDur * 0.85, Math.max(0.2, Number(params.durationSeconds) || 2.5));
+    var fadeStart = Math.max(clipStart + 0.05, clipEnd - endDur);
+    var curve = String(params.curve || 's-curve').toLowerCase();
+
+    var applied = false;
+    if (target.components) {
+      for (var ci = 0; ci < target.components.numItems; ci += 1) {
+        var comp = target.components[ci];
+        if (comp && String(comp.displayName) === 'Volume' && comp.properties) {
+          for (var pi = 0; pi < comp.properties.numItems; pi += 1) {
+            var prop = comp.properties[pi];
+            if (prop && String(prop.displayName) === 'Level') {
+              if (typeof prop.setTimeVarying === 'function') prop.setTimeVarying(true);
+              var steps = 8;
+              for (var si = 0; si <= steps; si += 1) {
+                var u = si / steps;
+                var tPos = fadeStart + (clipEnd - fadeStart) * u;
+                var gain = 1.0 - u;
+                if (curve === 's-curve') {
+                  gain = 0.5 * (1 + Math.cos(Math.PI * u));
+                } else if (curve === 'exponential') {
+                  gain = Math.pow(1.0 - u, 2.2);
+                } else if (curve === 'logarithmic') {
+                  gain = Math.sqrt(Math.max(0, 1.0 - u));
+                }
+                var kt = new Time();
+                kt.seconds = tPos;
+                if (typeof prop.addKey === 'function') prop.addKey(kt);
+                if (typeof prop.setValueAtKey === 'function') prop.setValueAtKey(kt, Math.max(0.0, Math.min(1.0, gain)), true);
+              }
+              applied = true;
+              break;
+            }
+          }
+        }
+        if (applied) break;
+      }
+    }
+
+    return {
+      ok: applied,
+      host: 'premiere',
+      mode: 'end',
+      clipStart: clipStart,
+      fadeStart: fadeStart,
+      clipEnd: clipEnd,
+      durationSeconds: endDur,
+      curve: curve
+    };
+  };
+
+  /* ---- Phase 12: Auto EQ & Auto Audio (Premiere Pro) ---- */
+
+  api._lastAutoEqUndo = null;
+
+  api.scanTimelineAudio = function () {
+    var seq = activeSequence();
+    if (!seq) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before scanning the timeline.');
+    }
+    var clips = [];
+    var skipped = [];
+    for (var t = 0; t < seq.audioTracks.numTracks; t += 1) {
+      var trk = seq.audioTracks[t];
+      var tName = String(trk.name || ('A' + (t + 1)));
+      for (var c = 0; c < trk.clips.numItems; c += 1) {
+        var clip = trk.clips[c];
+        if (!clip) continue;
+        var mediaPath = '';
+        try {
+          if (clip.projectItem && clip.projectItem.getMediaPath) {
+            mediaPath = String(clip.projectItem.getMediaPath() || '');
+          }
+        } catch (eM) {}
+        var st = seconds(clip.start);
+        var en = seconds(clip.end);
+        var curLevel = 1.0;
+        if (clip.components) {
+          for (var ci = 0; ci < clip.components.numItems; ci += 1) {
+            var comp = clip.components[ci];
+            if (comp && String(comp.displayName) === 'Volume' && comp.properties) {
+              for (var pi = 0; pi < comp.properties.numItems; pi += 1) {
+                var prop = comp.properties[pi];
+                if (prop && String(prop.displayName) === 'Level' && typeof prop.getValue === 'function') {
+                  try { curLevel = Number(prop.getValue()); } catch (eV) {}
+                }
+              }
+            }
+          }
+        }
+        if (!mediaPath && !clip.name) {
+          skipped.push({ name: 'Unknown Clip', trackName: tName, reason: 'No media path' });
+          continue;
+        }
+        clips.push({
+          nodeId: String(clip.nodeId || (t + '_' + c)),
+          trackIndex: t,
+          trackNumber: t + 1,
+          trackName: tName,
+          clipIndex: c,
+          name: String(clip.name || ''),
+          mediaPath: mediaPath,
+          timelineStart: st,
+          timelineEnd: en,
+          duration: Math.max(0, en - st),
+          currentLevel: curLevel
+        });
+      }
+    }
+    return {
+      ok: true,
+      host: 'premiere',
+      sequenceName: String(seq.name || ''),
+      trackCount: seq.audioTracks.numTracks,
+      clipCount: clips.length,
+      clips: clips,
+      skipped: skipped
+    };
+  };
+
+  api.applyAutoEq = function (params) {
+    var seq = activeSequence();
+    if (!seq) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before applying Auto EQ.');
+    }
+    params = params || {};
+    var undoSnapshots = [];
+    var updated = 0;
+    var skipped = [];
+
+    // Whole-timeline mode: apply per-clip plans across all tracks without requiring manual selection
+    if (params.clipPlans && params.clipPlans.length > 0) {
+      var clipByNode = {};
+      for (var t = 0; t < seq.audioTracks.numTracks; t += 1) {
+        var trk = seq.audioTracks[t];
+        for (var c = 0; c < trk.clips.numItems; c += 1) {
+          var cl = trk.clips[c];
+          if (cl) {
+            var nid = String(cl.nodeId || (t + '_' + c));
+            clipByNode[nid] = cl;
+          }
+        }
+      }
+      for (var pIdx = 0; pIdx < params.clipPlans.length; pIdx += 1) {
+        var plan = params.clipPlans[pIdx];
+        var targetClip = plan && plan.nodeId ? clipByNode[String(plan.nodeId)] : null;
+        if (!targetClip) {
+          skipped.push({ name: (plan && plan.name) || 'Clip', reason: 'Clip not found on timeline' });
+          continue;
+        }
+        var clipUpdated = false;
+        if (targetClip.components) {
+          var gainDb = Math.max(-6.0, Math.min(3.0, Number(plan.gainDb) || 0));
+          for (var ci2 = 0; ci2 < targetClip.components.numItems; ci2 += 1) {
+            var comp2 = targetClip.components[ci2];
+            if (!comp2 || !comp2.properties) continue;
+            if (String(comp2.displayName) === 'Volume') {
+              for (var pi2 = 0; pi2 < comp2.properties.numItems; pi2 += 1) {
+                var prop2 = comp2.properties[pi2];
+                if (prop2 && String(prop2.displayName) === 'Level' && typeof prop2.setValue === 'function') {
+                  try {
+                    var prevVal = typeof prop2.getValue === 'function' ? Number(prop2.getValue()) : 1.0;
+                    undoSnapshots.push({ nodeId: String(plan.nodeId), prevLevel: prevVal });
+                    var lin2 = Math.pow(10, gainDb / 20);
+                    prop2.setValue(Math.max(0.05, Math.min(1.8, prevVal * lin2)), true);
+                    clipUpdated = true;
+                  } catch (eSet2) {}
+                }
+              }
+            }
+          }
+        }
+        if (clipUpdated) updated += 1;
+        else skipped.push({ name: String(targetClip.name || ''), reason: 'Unsupported clip components' });
+      }
+      api._lastAutoEqUndo = undoSnapshots;
+      return {
+        ok: true,
+        host: 'premiere',
+        mode: 'whole-timeline',
+        updatedCount: updated,
+        skippedCount: skipped.length,
+        skipped: skipped,
+        undoAvailable: undoSnapshots.length > 0
+      };
+    }
+
+    // Fallback: selected clips
+    var sel;
+    try { sel = seq.getSelection(); } catch (e) {
+      return SFXBox.fail('host/selection-error', 'Could not read timeline selection.');
+    }
+    var rawCount = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    for (var i = 0; i < rawCount; i += 1) {
+      var clip = sel[i];
+      if (!clip) continue;
+      var isAud = false;
+      try { isAud = clip.mediaType === 'Audio' || Number(clip.type) === 2; } catch (eT) {}
+      if (!isAud) continue;
+
+      if (params.processedPath && clip.projectItem && typeof clip.projectItem.changeMediaPath === 'function') {
+        try {
+          clip.projectItem.changeMediaPath(params.processedPath, true);
+          updated += 1;
+          continue;
+        } catch (eCmp) {}
+      }
+
+      if (clip.components) {
+        var gainDbSel = Math.max(-6.0, Math.min(3.0, Number(params.gainDb) || 0));
+        for (var ci = 0; ci < clip.components.numItems; ci += 1) {
+          var comp = clip.components[ci];
+          if (!comp || !comp.properties) continue;
+          if (String(comp.displayName) === 'Volume') {
+            for (var pi = 0; pi < comp.properties.numItems; pi += 1) {
+              var prop = comp.properties[pi];
+              if (prop && String(prop.displayName) === 'Level' && typeof prop.setValue === 'function') {
+                try {
+                  var prevSel = typeof prop.getValue === 'function' ? Number(prop.getValue()) : 1.0;
+                  undoSnapshots.push({ nodeId: String(clip.nodeId || ''), prevLevel: prevSel });
+                  var lin = Math.pow(10, gainDbSel / 20);
+                  prop.setValue(Math.max(0.05, Math.min(1.8, lin)), true);
+                  updated += 1;
+                } catch (eSet) {}
+              }
+            }
+          }
+        }
+      }
+    }
+    if (updated === 0) {
+      return SFXBox.fail('host/no-selection', 'No audio clips found on the active timeline to apply Auto EQ.');
+    }
+    api._lastAutoEqUndo = undoSnapshots;
+    return { ok: true, host: 'premiere', updatedCount: updated, undoAvailable: undoSnapshots.length > 0 };
+  };
+
+  api.undoAutoEq = function () {
+    var seq = activeSequence();
+    if (!seq || !api._lastAutoEqUndo || !api._lastAutoEqUndo.length) {
+      return { ok: false, restoredCount: 0 };
+    }
+    var map = {};
+    for (var i = 0; i < api._lastAutoEqUndo.length; i += 1) {
+      map[api._lastAutoEqUndo[i].nodeId] = api._lastAutoEqUndo[i].prevLevel;
+    }
+    var restored = 0;
+    for (var t = 0; t < seq.audioTracks.numTracks; t += 1) {
+      var trk = seq.audioTracks[t];
+      for (var c = 0; c < trk.clips.numItems; c += 1) {
+        var cl = trk.clips[c];
+        if (!cl) continue;
+        var nid = String(cl.nodeId || (t + '_' + c));
+        if (map[nid] !== undefined && cl.components) {
+          for (var ci = 0; ci < cl.components.numItems; ci += 1) {
+            var comp = cl.components[ci];
+            if (comp && String(comp.displayName) === 'Volume' && comp.properties) {
+              for (var pi = 0; pi < comp.properties.numItems; pi += 1) {
+                var prop = comp.properties[pi];
+                if (prop && String(prop.displayName) === 'Level' && typeof prop.setValue === 'function') {
+                  try { prop.setValue(map[nid], true); restored += 1; } catch (eR) {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    api._lastAutoEqUndo = null;
+    return { ok: true, host: 'premiere', restoredCount: restored };
   };
 
   /**
@@ -1903,6 +2569,35 @@ SFXBox.premiere = (function () {
       return item;
     }
 
+    if (params.kind === 'project') {
+      var projExt = SFXBox.u.extensionOf(params.path);
+      if (projExt === 'mogrt' && typeof seq.importMGT === 'function') {
+        try {
+          var startTicks = String(Math.round(playheadSeconds(seq) * 254016000000));
+          var mgtClip = seq.importMGT(params.path, startTicks, 0, 0);
+          if (mgtClip) {
+            return {
+              host: 'premiere',
+              imported: true,
+              placed: true,
+              kind: 'project',
+              laneKind: 'video',
+              timelineName: String(seq.name),
+              startSeconds: playheadSeconds(seq)
+            };
+          }
+        } catch (eMgt) {}
+      }
+      return {
+        host: 'premiere',
+        imported: true,
+        placed: false,
+        kind: 'project',
+        timelineName: String(seq.name),
+        message: 'Project imported into the Premiere Pro Project panel.'
+      };
+    }
+
     var frameRate = sequenceFrameRate(seq);
     var start = params.atPlayhead ? playheadSeconds(seq) : 0;
     // Marker Mode places at an explicit time instead of the playhead.
@@ -2085,6 +2780,35 @@ SFXBox.premiere = (function () {
     var item = importOrReuse(params.path);
     if (SFXBox.isFailure(item)) {
       return item;
+    }
+
+    if (params.kind === 'project') {
+      var projExt = SFXBox.u.extensionOf(params.path);
+      if (projExt === 'mogrt' && typeof seq.importMGT === 'function') {
+        try {
+          var startTicks = String(Math.round(playheadSeconds(seq) * 254016000000));
+          var mgtClip = seq.importMGT(params.path, startTicks, 0, 0);
+          if (mgtClip) {
+            return {
+              host: 'premiere',
+              imported: true,
+              placed: true,
+              kind: 'project',
+              laneKind: 'video',
+              timelineName: String(seq.name),
+              startSeconds: playheadSeconds(seq)
+            };
+          }
+        } catch (eMgt) {}
+      }
+      return {
+        host: 'premiere',
+        imported: true,
+        placed: false,
+        kind: 'project',
+        timelineName: String(seq.name),
+        message: 'Project imported into the Premiere Pro Project panel.'
+      };
     }
 
     var frameRate = sequenceFrameRate(seq);
@@ -2838,16 +3562,25 @@ SFXBox.aftereffects = (function () {
       if (!layer || !layer.hasAudio) continue;
       var mediaPath = '';
       try { if (layer.source && layer.source.file) mediaPath = String(layer.source.file.fsName || ''); } catch (ePath) {}
-      clips.push({ name: String(layer.name || ''), trackIndex: Number(layer.index) - 1,
+      var inPt = Number(layer.inPoint);
+      var outPt = Number(layer.outPoint);
+      var durPt = Math.max(0, outPt - inPt);
+      clips.push({ name: String(layer.name || ''), mediaType: 'Audio', hasAudio: true,
+        trackIndex: Number(layer.index) - 1,
         trackNumber: Number(layer.index), clipIndex: Number(layer.index) - 1,
-        timelineStart: Number(layer.inPoint), timelineEnd: Number(layer.outPoint),
-        duration: Math.max(0, Number(layer.outPoint) - Number(layer.inPoint)),
-        sourceIn: 0, sourceOut: Math.max(0, Number(layer.outPoint) - Number(layer.inPoint)),
-        sourceMediaPath: mediaPath, nodeId: String(layer.index) });
+        timelineStart: inPt, timelineEnd: outPt, startSeconds: inPt,
+        duration: durPt, durationSeconds: durPt,
+        sourceIn: 0, sourceOut: durPt,
+        sourceMediaPath: mediaPath, filePath: mediaPath, nodeId: String(layer.index) });
     }
+    var hasVideoOnly = layers.length > 0 && clips.length === 0;
+    var emptyReason = hasVideoOnly
+      ? 'Selected layer has no audio. Select an audio layer in the active composition.'
+      : 'No audio layer selected. Select an audio layer in the active composition.';
     return { present: true, host: 'aftereffects', sequenceName: String(comp.name),
-      frameRate: Number(comp.frameRate), count: clips.length, clips: clips,
-      reason: clips.length ? '' : 'No audio layers are selected in the active composition.' };
+      frameRate: Number(comp.frameRate), selectedCount: layers.length, hasVideoOnly: hasVideoOnly,
+      count: clips.length, clips: clips,
+      reason: clips.length ? '' : emptyReason };
   };
 
   api.importSfx = function (params) {
@@ -2900,6 +3633,38 @@ SFXBox.aftereffects = (function () {
       var footage = importOrReuse(params.path);
       if (SFXBox.isFailure(footage)) {
         return footage;
+      }
+
+      if (params.kind === 'project') {
+        var placedComp = false;
+        var addedLayerIdx = 0;
+        try {
+          if (footage && footage instanceof CompItem) {
+            var pLayer = comp.layers.add(footage);
+            pLayer.startTime = SFXBox.u.snapToFrame(Number(comp.time), Number(comp.frameRate));
+            placedComp = true;
+            addedLayerIdx = Number(pLayer.index);
+          } else if (footage && footage.numItems) {
+            for (var fi = 1; fi <= footage.numItems; fi += 1) {
+              if (footage.item(fi) instanceof CompItem) {
+                var subLayer = comp.layers.add(footage.item(fi));
+                subLayer.startTime = SFXBox.u.snapToFrame(Number(comp.time), Number(comp.frameRate));
+                placedComp = true;
+                addedLayerIdx = Number(subLayer.index);
+                break;
+              }
+            }
+          }
+        } catch (eProj) {}
+        return {
+          host: 'aftereffects',
+          imported: true,
+          placed: placedComp,
+          kind: 'project',
+          laneKind: placedComp ? 'layer' : 'project',
+          timelineName: String(comp.name),
+          laneIndex: addedLayerIdx
+        };
       }
 
       var start = params.atPlayhead ? Number(comp.time) : 0;
@@ -3022,6 +3787,38 @@ SFXBox.aftereffects = (function () {
       var footage = importOrReuse(params.path);
       if (SFXBox.isFailure(footage)) {
         return footage;
+      }
+
+      if (params.kind === 'project') {
+        var placedComp = false;
+        var addedLayerIdx = 0;
+        try {
+          if (footage && footage instanceof CompItem) {
+            var pLayer = comp.layers.add(footage);
+            pLayer.startTime = SFXBox.u.snapToFrame(Number(comp.time), Number(comp.frameRate));
+            placedComp = true;
+            addedLayerIdx = Number(pLayer.index);
+          } else if (footage && footage.numItems) {
+            for (var fi = 1; fi <= footage.numItems; fi += 1) {
+              if (footage.item(fi) instanceof CompItem) {
+                var subLayer = comp.layers.add(footage.item(fi));
+                subLayer.startTime = SFXBox.u.snapToFrame(Number(comp.time), Number(comp.frameRate));
+                placedComp = true;
+                addedLayerIdx = Number(subLayer.index);
+                break;
+              }
+            }
+          }
+        } catch (eProj) {}
+        return {
+          host: 'aftereffects',
+          imported: true,
+          placed: placedComp,
+          kind: 'project',
+          laneKind: placedComp ? 'layer' : 'project',
+          timelineName: String(comp.name),
+          laneIndex: addedLayerIdx
+        };
       }
 
       var start = SFXBox.u.snapToFrame(Number(comp.time), Number(comp.frameRate));
@@ -3542,6 +4339,56 @@ SFXBox.aftereffects = (function () {
       var inP = Number(layer.inPoint);
       var outP = Number(layer.outPoint);
       var dur = Math.max(0, outP - inP);
+      var aeGainDb = 0;
+      var aeEffects = [];
+      try {
+        var audioGrp = layer.property('ADBE Audio Group');
+        if (audioGrp) {
+          var lvlProp = audioGrp.property('ADBE Audio Levels');
+          if (lvlProp) {
+            var lvlVal = lvlProp.value;
+            if (lvlVal && lvlVal.length) aeGainDb = Number(lvlVal[0]) || 0;
+            var lvlKfs = [];
+            if (lvlProp.numKeys > 0) {
+              for (var lk = 1; lk <= lvlProp.numKeys; lk += 1) {
+                lvlKfs.push({ offsetSeconds: Math.max(0, lvlProp.keyTime(lk) - inP), value: lvlProp.keyValue(lk) });
+              }
+            }
+            aeEffects.push({
+              displayName: 'Audio Levels',
+              matchName: 'ADBE Audio Levels',
+              properties: [{ displayName: 'Audio Levels', matchName: 'ADBE Audio Levels', value: lvlVal, isTimeVarying: lvlProp.numKeys > 0, keyframes: lvlKfs }]
+            });
+          }
+        }
+        var fxParade = layer.property('ADBE Effect Parade');
+        if (fxParade) {
+          for (var fe = 1; fe <= fxParade.numProperties; fe += 1) {
+            var fx = fxParade.property(fe);
+            if (!fx) continue;
+            var fxObj = { index: fe - 1, displayName: String(fx.name || ''), matchName: String(fx.matchName || ''), properties: [] };
+            for (var fp = 1; fp <= fx.numProperties; fp += 1) {
+              var pr = fx.property(fp);
+              if (!pr || pr.propertyValueType === PropertyValueType.NO_VALUE) continue;
+              var prKfs = [];
+              if (pr.numKeys > 0) {
+                for (var pk = 1; pk <= pr.numKeys; pk += 1) {
+                  prKfs.push({ offsetSeconds: Math.max(0, pr.keyTime(pk) - inP), value: pr.keyValue(pk) });
+                }
+              }
+              fxObj.properties.push({
+                displayName: String(pr.name || ''),
+                matchName: String(pr.matchName || ''),
+                value: pr.value,
+                isTimeVarying: pr.numKeys > 0,
+                keyframes: prKfs
+              });
+            }
+            aeEffects.push(fxObj);
+          }
+        }
+      } catch (eAeFx) {}
+
       rawClips.push({
         name: String(layer.name || 'SFX Layer'),
         trackIndex: Number(layer.index) - 1,
@@ -3552,9 +4399,11 @@ SFXBox.aftereffects = (function () {
         duration: dur,
         sourceIn: 0,
         sourceOut: dur,
+        mediaPath: mediaPath,
         sourceMediaPath: mediaPath,
         playbackSpeed: 1,
-        gainDb: 0,
+        gainDb: aeGainDb,
+        effects: aeEffects,
         nodeId: String(layer.index)
       });
     }
@@ -3600,12 +4449,19 @@ SFXBox.aftereffects = (function () {
         durationSeconds: cItem.duration,
         sourceIn: cItem.sourceIn,
         sourceOut: cItem.sourceOut,
+        mediaPath: cItem.mediaPath || cItem.sourceMediaPath,
         sourceMediaPath: cItem.sourceMediaPath,
         playbackSpeed: cItem.playbackSpeed || 1,
         gainDb: cItem.gainDb || 0,
+        effects: cItem.effects || [],
         nodeId: cItem.nodeId
       });
     }
+
+    var cw = Number(comp.width) || 1920;
+    var ch = Number(comp.height) || 1080;
+    var aeGcd = function (a, b) { return b === 0 ? a : aeGcd(b, a % b); };
+    var cg = aeGcd(Math.round(cw), Math.round(ch)) || 1;
 
     return {
       ok: true,
@@ -3613,6 +4469,13 @@ SFXBox.aftereffects = (function () {
       sequenceName: String(comp.name),
       playheadSeconds: Number(comp.time),
       frameRate: Number(comp.frameRate),
+      timelineConfig: {
+        width: cw,
+        height: ch,
+        aspectRatio: Math.round(cw / cg) + ':' + Math.round(ch / cg),
+        frameRate: Number(comp.frameRate),
+        sequenceName: String(comp.name)
+      },
       summary: {
         clipCount: normalizedClips.length,
         trackCount: tracksList.length,
@@ -3655,9 +4518,10 @@ SFXBox.aftereffects = (function () {
 
     for (i = 0; i < clips.length; i += 1) {
       var clip = clips[i];
+      var clipPath = clip.mediaPath || clip.sourceMediaPath;
       var targetStart = anchor + Number(clip.relativeStartSeconds || 0);
       var res = api.importSfx({
-        path: clip.mediaPath,
+        path: clipPath,
         startSeconds: targetStart,
         trackNumber: clip.trackNumber || (clip.trackIndex !== undefined ? clip.trackIndex + 1 : 1),
         gainDb: Number(clip.gainDb) || 0,
@@ -3669,6 +4533,52 @@ SFXBox.aftereffects = (function () {
         failedCount += 1;
         results.push({ name: clip.name, placed: false, error: res.message || 'Import failed' });
       } else {
+        if (clip.effects && clip.effects.length && res.laneIndex) {
+          try {
+            var placedLayer = comp.layer(res.laneIndex);
+            if (placedLayer) {
+              for (var ei = 0; ei < clip.effects.length; ei += 1) {
+                var eff = clip.effects[ei];
+                if (eff.matchName === 'ADBE Audio Levels') {
+                  var ag = placedLayer.property('ADBE Audio Group');
+                  var lp = ag ? ag.property('ADBE Audio Levels') : null;
+                  if (lp && eff.properties && eff.properties[0]) {
+                    var ep0 = eff.properties[0];
+                    if (ep0.isTimeVarying && ep0.keyframes && ep0.keyframes.length) {
+                      for (var lk = 0; lk < ep0.keyframes.length; lk += 1) {
+                        lp.setValueAtTime(targetStart + Number(ep0.keyframes[lk].offsetSeconds || 0), ep0.keyframes[lk].value);
+                      }
+                    } else if (ep0.value !== undefined) {
+                      lp.setValue(ep0.value);
+                    }
+                  }
+                } else {
+                  var parade = placedLayer.property('ADBE Effect Parade');
+                  if (parade && eff.matchName && parade.canAddProperty(eff.matchName)) {
+                    var addedFx = parade.addProperty(eff.matchName);
+                    if (addedFx && eff.properties) {
+                      for (var pi = 0; pi < eff.properties.length; pi += 1) {
+                        var ep = eff.properties[pi];
+                        var tp = addedFx.property(ep.matchName) || addedFx.property(ep.displayName);
+                        if (tp) {
+                          try {
+                            if (ep.isTimeVarying && ep.keyframes && ep.keyframes.length) {
+                              for (var pk = 0; pk < ep.keyframes.length; pk += 1) {
+                                tp.setValueAtTime(targetStart + Number(ep.keyframes[pk].offsetSeconds || 0), ep.keyframes[pk].value);
+                              }
+                            } else if (ep.value !== undefined && ep.value !== null) {
+                              tp.setValue(ep.value);
+                            }
+                          } catch (eSetP) {}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          } catch (eAeRestore) {}
+        }
         placedCount += 1;
         results.push({ name: clip.name, placed: true, startSeconds: targetStart, laneIndex: res.laneIndex });
       }
@@ -3688,13 +4598,98 @@ SFXBox.aftereffects = (function () {
 
   /* ---- Timeline Layer Color Labels ---- */
 
+  var AE_INDEX_TO_KEY = {
+    1: 'red',
+    2: 'yellow',
+    9: 'green',
+    8: 'blue',
+    10: 'purple',
+    11: 'orange',
+    0: 'neutral'
+  };
+
+  api.getLabelPalette = function () {
+    var nativeLabels = [
+      { index: 1, key: 'red', name: 'Red', hex: '#ff3b30' },
+      { index: 2, key: 'yellow', name: 'Yellow', hex: '#ffcc00' },
+      { index: 9, key: 'green', name: 'Green', hex: '#34c759' },
+      { index: 8, key: 'blue', name: 'Blue', hex: '#007aff' },
+      { index: 10, key: 'purple', name: 'Purple', hex: '#af52de' },
+      { index: 11, key: 'orange', name: 'Orange', hex: '#ff9500' },
+      { index: 0, key: 'neutral', name: 'None', hex: '#8e8e93' }
+    ];
+    try {
+      if (app && app.preferences && typeof app.preferences.getPrefAsString === 'function') {
+        var prefType = (typeof PREFType !== 'undefined' && PREFType.PREF_Type_MACHINE_INDEPENDENT)
+          ? PREFType.PREF_Type_MACHINE_INDEPENDENT
+          : undefined;
+        for (var i = 0; i < nativeLabels.length; i += 1) {
+          var idx = nativeLabels[i].index;
+          if (idx <= 0) continue;
+          try {
+            var nm = prefType !== undefined
+              ? app.preferences.getPrefAsString('Label Preference Text Section 5', 'Label Text ID 2 # ' + idx, prefType)
+              : app.preferences.getPrefAsString('Label Preference Text Section 5', 'Label Text ID 2 # ' + idx);
+            if (nm) nativeLabels[i].name = String(nm);
+          } catch (eN) {}
+        }
+      }
+    } catch (ePref) {}
+    return { ok: true, host: 'aftereffects', labels: nativeLabels };
+  };
+
   api.getSelectedTimelineLabel = function () {
     var comp = activeComp();
-    if (!comp) return { ok: false, count: 0, labelIndex: -1, reason: 'No active composition' };
+    if (!comp) {
+      return {
+        ok: false,
+        host: 'aftereffects',
+        timelineName: '',
+        count: 0,
+        labelIndex: -1,
+        colorKey: '',
+        mixed: false,
+        selectedNames: [],
+        reason: 'No active composition'
+      };
+    }
     var sel = comp.selectedLayers || [];
-    if (sel.length === 0) return { ok: true, host: 'aftereffects', count: 0, labelIndex: -1 };
-    var first = sel[0];
-    return { ok: true, host: 'aftereffects', count: sel.length, labelIndex: Number(first.label) };
+    if (sel.length === 0) {
+      return {
+        ok: true,
+        host: 'aftereffects',
+        timelineName: String(comp.name || ''),
+        count: 0,
+        labelIndex: -1,
+        colorKey: '',
+        mixed: false,
+        selectedNames: []
+      };
+    }
+    var labelIdx = -1;
+    var mixed = false;
+    var selectedNames = [];
+    for (var i = 0; i < sel.length; i += 1) {
+      var lyr = sel[i];
+      if (!lyr) continue;
+      if (selectedNames.length < 4 && lyr.name) selectedNames.push(String(lyr.name));
+      var idx = Number(lyr.label);
+      if (isFinite(idx) && idx >= 0) {
+        if (labelIdx === -1) labelIdx = idx;
+        else if (labelIdx !== idx) mixed = true;
+      }
+    }
+    var colorKey = (!mixed && labelIdx >= 0 && AE_INDEX_TO_KEY[labelIdx]) ? AE_INDEX_TO_KEY[labelIdx] : '';
+    return {
+      ok: true,
+      host: 'aftereffects',
+      timelineName: String(comp.name || ''),
+      count: sel.length,
+      labelIndex: mixed ? -1 : labelIdx,
+      colorKey: colorKey,
+      mixed: mixed,
+      selectedNames: selectedNames
+    };
   };
 
   api.setTimelineLabelColor = function (params) {
@@ -3723,6 +4718,9 @@ SFXBox.aftereffects = (function () {
       targetIdx = Number(params.aeIndex);
     }
 
+    var mode = params.mode ? String(params.mode).toUpperCase() : 'L';
+    if (!isFinite(targetIdx) || targetIdx < 0 || targetIdx > 16) targetIdx = 0;
+
     var sel = comp.selectedLayers || [];
     if (sel.length === 0) {
       return SFXBox.fail('host/no-selection', 'No layer is selected in the active composition.');
@@ -3734,19 +4732,127 @@ SFXBox.aftereffects = (function () {
       for (var i = 0; i < sel.length; i += 1) {
         var layer = sel[i];
         if (!layer) continue;
-        layer.label = targetIdx;
-        updated += 1;
+        try {
+          layer.label = targetIdx;
+          if (mode === 'F' && layer.source && layer.source.parentFolder && layer.source.parentFolder !== app.project.rootFolder) {
+            try { layer.source.parentFolder.label = targetIdx; } catch (eF) {}
+          }
+          updated += 1;
+        } catch (eL) {}
       }
     } finally {
       app.endUndoGroup();
     }
 
+    if (updated === 0) {
+      return SFXBox.fail('host/unsupported-here', 'Could not apply label color to the selected After Effects layers.');
+    }
+
     return {
-      ok: updated > 0,
+      ok: true,
       host: 'aftereffects',
+      mode: mode,
       updatedCount: updated,
-      colorIndex: targetIdx
+      colorIndex: targetIdx,
+      colorKey: params.colorKey ? String(params.colorKey).toLowerCase() : (AE_INDEX_TO_KEY[targetIdx] || ''),
+      selection: api.getSelectedTimelineLabel()
     };
+  };
+
+  /* ---- Phase 11: Intelligent Music Transitions (After Effects) ---- */
+
+  api.applyBgmTransition = function (params) {
+    var comp = activeComp();
+    if (!comp) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a composition in After Effects before applying a music transition.');
+    }
+    params = params || {};
+    var overlapSec = Math.max(0.2, Math.min(10.0, Number(params.durationSeconds) || 2.0));
+    var sel = comp.selectedLayers || [];
+    var audioLayers = [];
+    for (var i = 0; i < sel.length; i += 1) {
+      if (sel[i] && sel[i].hasAudio) audioLayers.push(sel[i]);
+    }
+    if (audioLayers.length < 2) {
+      return SFXBox.fail('host/no-selection', 'Select at least 2 audio layers in After Effects to apply a transition.');
+    }
+    audioLayers.sort(function (a, b) { return Number(a.inPoint) - Number(b.inPoint); });
+
+    var processedPairs = 0;
+    app.beginUndoGroup('SFX Composer: Music Transition');
+    try {
+      for (i = 0; i < audioLayers.length - 1; i += 1) {
+        var layA = audioLayers[i];
+        var layB = audioLayers[i + 1];
+        var endA = Number(layA.outPoint);
+        var overlapStart = Math.max(Number(layA.inPoint), endA - overlapSec);
+        try {
+          var shift = overlapStart - Number(layB.inPoint);
+          if (Math.abs(shift) > 0.05) {
+            layB.startTime = Number(layB.startTime) + shift;
+          }
+        } catch (eSh) {}
+
+        var agA = layA.property('ADBE Audio Group');
+        var lpA = agA ? agA.property('ADBE Audio Levels') : null;
+        if (lpA) {
+          lpA.setValueAtTime(overlapStart, [0, 0]);
+          lpA.setValueAtTime(endA, [-48, -48]);
+        }
+        var agB = layB.property('ADBE Audio Group');
+        var lpB = agB ? agB.property('ADBE Audio Levels') : null;
+        if (lpB) {
+          lpB.setValueAtTime(overlapStart, [-48, -48]);
+          lpB.setValueAtTime(overlapStart + overlapSec, [0, 0]);
+        }
+        processedPairs += 1;
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+    return { ok: processedPairs > 0, host: 'aftereffects', processedPairs: processedPairs, overlapSeconds: overlapSec };
+  };
+
+  /* ---- Phase 12: Auto EQ & Auto Audio (After Effects) ---- */
+
+  api.applyAutoEq = function (params) {
+    var comp = activeComp();
+    if (!comp) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a composition in After Effects before applying Auto EQ.');
+    }
+    params = params || {};
+    var sel = comp.selectedLayers || [];
+    var updated = 0;
+    app.beginUndoGroup('SFX Composer: Auto EQ');
+    try {
+      for (var i = 0; i < sel.length; i += 1) {
+        var layer = sel[i];
+        if (!layer || !layer.hasAudio) continue;
+        if (params.processedPath) {
+          try {
+            var footage = importOrReuse(params.processedPath);
+            if (!SFXBox.isFailure(footage) && typeof layer.replaceSource === 'function') {
+              layer.replaceSource(footage, true);
+              updated += 1;
+              continue;
+            }
+          } catch (eRep) {}
+        }
+        var ag = layer.property('ADBE Audio Group');
+        var lp = ag ? ag.property('ADBE Audio Levels') : null;
+        if (lp) {
+          var g = Math.max(-24, Math.min(12, Number(params.gainDb) || 0));
+          lp.setValue([g, g]);
+          updated += 1;
+        }
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+    if (updated === 0) {
+      return SFXBox.fail('host/no-selection', 'Select an audio layer in After Effects to apply Auto EQ.');
+    }
+    return { ok: true, host: 'aftereffects', updatedCount: updated };
   };
 
   return api;
@@ -3855,13 +4961,15 @@ var AUDIO_EXTENSIONS = ['wav', 'mp3', 'aif', 'aiff', 'm4a', 'aac', 'flac'];
 
 var VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v', 'avi', 'mxf', 'mkv', 'webm'];
 var IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'tif', 'tiff', 'bmp', 'psd', 'webp'];
+var PROJECT_EXTENSIONS = ['prproj', 'aep', 'aepx', 'mogrt'];
 
-/** 'audio' | 'video' | 'image' | '' (not importable). */
+/** 'audio' | 'video' | 'image' | 'project' | '' (not importable). */
 function assetKindOf(path) {
   var ext = SFXBox.u.extensionOf(path);
   if (SFXBox.u.indexOf(AUDIO_EXTENSIONS, ext) !== -1) return 'audio';
   if (SFXBox.u.indexOf(VIDEO_EXTENSIONS, ext) !== -1) return 'video';
   if (SFXBox.u.indexOf(IMAGE_EXTENSIONS, ext) !== -1) return 'image';
+  if (SFXBox.u.indexOf(PROJECT_EXTENSIONS, ext) !== -1) return 'project';
   return '';
 }
 
@@ -3978,6 +5086,35 @@ SFXBox.commands = {
     return SFXBox.adapter().projectInfo();
   },
 
+  'project.save': function () {
+    try {
+      if (typeof app === 'undefined' || !app.project) {
+        return SFXBox.fail('host/no-project', 'No active project.');
+      }
+      var kind = SFXBox.detectHost();
+      if (kind === 'premiere') {
+        if (!app.project.path) {
+          return { ok: false, skipped: true, reason: 'Project has not been saved yet.' };
+        }
+        if (typeof app.project.save === 'function') {
+          app.project.save();
+          return { ok: true, host: 'premiere', path: String(app.project.path) };
+        }
+      } else {
+        if (!app.project.file) {
+          return { ok: false, skipped: true, reason: 'Project has not been saved yet.' };
+        }
+        if (typeof app.project.save === 'function') {
+          app.project.save();
+          return { ok: true, host: 'aftereffects', path: String(app.project.file.fsName || app.project.file) };
+        }
+      }
+      return SFXBox.fail('host/unsupported-here', 'Project save is not supported in this host.');
+    } catch (e) {
+      return SFXBox.fail('project/save-failed', (e && e.message) ? e.message : String(e));
+    }
+  },
+
   'timeline.info': function (params) {
     return SFXBox.adapter().timelineInfo(params);
   },
@@ -4020,6 +5157,54 @@ SFXBox.commands = {
       return { ok: false, labelIndex: -1 };
     }
     return adapter.getSelectedTimelineLabel();
+  },
+
+  'timeline.getLabelPalette': function () {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.getLabelPalette !== 'function') {
+      return { ok: false, labels: [] };
+    }
+    return adapter.getLabelPalette();
+  },
+
+  'bgm.applyTransition': function (params) {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.applyBgmTransition !== 'function') {
+      return SFXBox.fail('host/unsupported-here', 'Music transitions are not supported in this host.');
+    }
+    return adapter.applyBgmTransition(params);
+  },
+
+  'bgm.applyEnding': function (params) {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.applyBgmEnding !== 'function') {
+      return SFXBox.fail('host/unsupported-here', 'Music ending presets are not supported in this host.');
+    }
+    return adapter.applyBgmEnding(params);
+  },
+
+  'timeline.scanAudio': function () {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.scanTimelineAudio !== 'function') {
+      return SFXBox.fail('host/unsupported-here', 'Whole-timeline audio scanning is available in Premiere Pro only.');
+    }
+    return adapter.scanTimelineAudio();
+  },
+
+  'audio.applyAutoEq': function (params) {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.applyAutoEq !== 'function') {
+      return SFXBox.fail('host/unsupported-here', 'Auto EQ is not supported in this host.');
+    }
+    return adapter.applyAutoEq(params);
+  },
+
+  'audio.undoAutoEq': function () {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.undoAutoEq !== 'function') {
+      return { ok: false, restoredCount: 0 };
+    }
+    return adapter.undoAutoEq();
   },
 
   'timeline.createAudioTrack': function (params) {

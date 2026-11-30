@@ -1,1 +1,482 @@
-(function(_0x3791a8,_0x2bdfaa){var _0x156a3f={_0x1c433b:0x120,_0x1c1082:0x1e5,_0xd4aa04:0x162,_0x564393:0x10c,_0x162830:0x13d,_0x27e620:0x1d9,_0x4c29df:0x1be,_0x4ee33a:0x14e},_0x11684c=_0x32b2,_0xc11d=_0x3791a8();while(!![]){try{var _0x289ae0=-parseInt(_0x11684c(_0x156a3f._0x1c433b))/(-0xd4b+0x1fad+-0x1261)*(parseInt(_0x11684c(_0x156a3f._0x1c1082))/(-0x1d87+0x2436+-0x6ad))+parseInt(_0x11684c(0x1ec))/(0x3d*0x22+-0x2676+0x1e5f)+-parseInt(_0x11684c(_0x156a3f._0xd4aa04))/(-0x1c3a*0x1+-0x503*0x2+0x2644)*(-parseInt(_0x11684c(_0x156a3f._0x564393))/(-0xab5+-0x12b5*-0x1+0x3*-0x2a9))+parseInt(_0x11684c(_0x156a3f._0x162830))/(0x73f+-0x26fe+-0x1fc5*-0x1)*(-parseInt(_0x11684c(0x1cb))/(-0x1dff+-0x1049+-0x5*-0x943))+parseInt(_0x11684c(0x1c7))/(0x2*-0x12e5+0x1f27+0x6ab)*(-parseInt(_0x11684c(_0x156a3f._0x27e620))/(0x1e39+0x1*-0xf34+-0xefc))+-parseInt(_0x11684c(_0x156a3f._0x4c29df))/(0x16c8+0x7c7+-0x1e85)*(-parseInt(_0x11684c(0x122))/(-0x6d7+-0xb9d+0x127f))+-parseInt(_0x11684c(_0x156a3f._0x4ee33a))/(0xe86+-0xd*0x1e4+0xa1a);if(_0x289ae0===_0x2bdfaa)break;else _0xc11d['push'](_0xc11d['shift']());}catch(_0x1f886b){_0xc11d['push'](_0xc11d['shift']());}}}(_0x3b21,-0x93d87+-0xcc*0xe3+0x25b*0x798),!(function(){'use strict';var _0xfb0973={_0x2fb8aa:0xd8,_0x14bc76:0x13c,_0x40aa04:0x181,_0x26c41c:0x11e,_0x480150:0x18f,_0x4bfbf1:0x1df,_0xeaf23b:0x144,_0x2efc6c:0x175,_0x2fdda6:0x172,_0x15d95a:0x141,_0x25516c:0x190,_0x40f691:0x180,_0x1c684f:0xe1,_0x579358:0x1ca,_0x533524:0x1c4,_0x3de75b:0x123,_0x10d9f4:0x173,_0x29e17a:0x1e2,_0x4b6906:0x172,_0x4dd9ea:0x1eb,_0x2b06e9:0x144,_0x468e0d:0x175,_0x206c00:0x19b,_0x394103:0x1eb,_0x3474a4:0x141,_0x3abadb:0x10e,_0x4b04eb:0x1d6,_0x17979d:0x1a8,_0x5eac2d:0x145,_0x3cb034:0x10d,_0x4a0499:0x175,_0x3896f8:0x1e2,_0x214648:0x190,_0xd877cb:0x1d0,_0xca2a2c:0x1b4,_0x4773d1:0x169,_0x3165a7:0xfb,_0x2d98dd:0x136,_0x3a8a41:0x140,_0x20205d:0xef,_0x2b1cb0:0x1c6,_0x3af3df:0x1a7,_0x5e46a4:0x1d4,_0x2f6f8b:0x175,_0x4aaad6:0x1c4,_0x1f7cac:0xee,_0x18d1e1:0xd9,_0x3f62a2:0x100,_0x4c04ff:0x172,_0x77725d:0x1eb,_0x5b9322:0xee,_0x46d510:0x1c5,_0x490481:0x150,_0xff363e:0x1c4,_0x2aa8e2:0x191,_0x2fc8ed:0x12e,_0x3f4ba1:0x123,_0x21ca61:0x173,_0x386792:0x157,_0x4fbe8c:0x17b,_0x28026a:0x16d,_0x1c165b:0x19f,_0x95853d:0x17a,_0xf6c29a:0x17a,_0x301c2d:0xff,_0x8943e8:0x15e,_0x3e47eb:0x170,_0x3d4454:0x134,_0x2ce335:0x176,_0x52c295:0x182,_0x410d7b:0x1ba,_0x268c59:0x104,_0x4a4c52:0x177,_0x508d2d:0x115,_0xf2da41:0xdc,_0x185aad:0x1b0,_0x4cca10:0x174,_0x14dcb4:0x13b,_0x364bb7:0x116,_0x551fd3:0x1c1,_0x374522:0x159,_0x2860d0:0x1e3,_0xfd97d6:0x1a6,_0x273ced:0x103,_0x194f32:0x11c,_0x44351b:0xe4,_0x5a660c:0x12a,_0x1955b2:0xfa,_0x1000bd:0xf2},_0x75cb51={_0xab5179:0x17f},_0x275018={_0x52be6b:0x11f},_0x5a69c4={_0x56abb4:0x1a5,_0x2c2385:0xe4},_0x2f6155={_0xf4afad:0x1b9,_0x3b004e:0x11e,_0x5ed17d:0x14c,_0x502357:0xed,_0x27a14e:0x1b5,_0x2fe18e:0x1b6,_0x43b7c0:0x1b5,_0x2d54a2:0x178,_0x16e0e5:0x17f,_0x7dbb70:0xe9,_0x3bfef8:0x178,_0x333589:0x193,_0xfac4a4:0x14c,_0x398dea:0x183},_0x6afe3b={_0x3e2279:0x1e1,_0x22965a:0x146},_0x2bff7c={_0x19a9fd:0x105,_0x58021:0x105,_0x33f1dc:0x1e9,_0x190c01:0x146,_0x878e2e:0x149,_0xbd5872:0x1e4},_0x543eef={_0x4348e8:0x1b9,_0x58108c:0x19e,_0x304550:0x156},_0x4bab82={_0x19427f:0x18d,_0x39aa88:0x1d2,_0x491e5d:0x1b9,_0x19a10a:0x13e,_0x4e6b7f:0x1a5,_0x36e125:0xe4},_0x2bf353={_0x30ae7b:0x19d,_0xdb5c67:0x1b9,_0x15da24:0x19e,_0x167ed7:0xf5},_0x5d4fda={_0x40848a:0x1cd,_0x4f3c11:0x166,_0xbce976:0x171},_0x4c94df={_0x4ff2e0:0x16e,_0x5abdec:0x156,_0x596e66:0x14f,_0x4060bc:0x11d,_0x34e6da:0x133,_0x26478c:0x195,_0x23a5fa:0x12f,_0x3e88d0:0x188,_0x9529fb:0x10f,_0x210d12:0x109,_0x1e67d4:0x1b6,_0x1d187e:0x1b5,_0x51f72d:0x189},_0x1b0887={_0xb0b9c0:0x192,_0x997d33:0x107,_0x471812:0x130,_0x5ea1c7:0x16f},_0x3b9f59={_0x74f7d2:0xe7,_0x25519c:0x127,_0x4a5e9f:0x151,_0x68dc35:0x186,_0x34cdf8:0x161,_0x4e48c3:0x168,_0x70a263:0x15a,_0x5ce817:0x1a1,_0x2fdb1f:0x132,_0xa9e77d:0x148,_0x3b1b71:0x1aa,_0x1b0b00:0x124,_0x5d6d5c:0x165,_0x2961ff:0x15b,_0x65913f:0x17d,_0x26c4c0:0x103,_0x56e210:0x13e,_0x3eedee:0x18a},_0x4f7e61={_0x6c2f43:0x133},_0x52f453={_0x40590a:0x13c,_0x2591fa:0x133,_0x3ad29a:0x19e,_0x233be0:0x1cc,_0x156487:0x1a2},_0x6c82f={_0x462764:0x1e8,_0x4e1605:0x1e8,_0x2c0b5b:0x128},_0x522070={_0x375ea7:0x1d5},_0x94f75d={_0x54077a:0x18c,_0x2e0ecd:0x194},_0x4c9068={_0x3fd049:0x17e},_0x128d5b=_0x32b2,_0x365e64={'APiTJ':function(_0xbb504b,_0x22ce57){return _0xbb504b(_0x22ce57);},'yNAPx':_0x128d5b(0x19e)+_0x128d5b(_0xfb0973._0x2fb8aa),'GNKcb':_0x128d5b(_0xfb0973._0x14bc76),'AHUfy':function(_0x2d3e02){return _0x2d3e02();},'jSBtI':function(_0x12a6ec,_0x10a56c,_0xdf2c19){return _0x12a6ec(_0x10a56c,_0xdf2c19);},'UZHUK':_0x128d5b(0xe7),'jJFsr':'RSwqk','MIpIQ':_0x128d5b(0x11a),'FYtLP':_0x128d5b(0x14b),'VyWaD':_0x128d5b(0x1e7)+_0x128d5b(_0xfb0973._0x40aa04),'uxQWq':'div','hlWCS':function(_0x3c6457){return _0x3c6457();},'MHHmy':'uZySN','uqoOG':_0x128d5b(0x15c)+'ader-ready','rcjOw':_0x128d5b(0x19d),'JEymW':_0x128d5b(_0xfb0973._0x26c41c)+'le','tPARY':_0x128d5b(0x19e)+_0x128d5b(_0xfb0973._0x480150)+_0x128d5b(0x106),'QOKlu':function(_0x5677a6){return _0x5677a6();},'qRNfN':_0x128d5b(0xfe),'OvgKN':_0x128d5b(_0xfb0973._0x4bfbf1)+_0x128d5b(0xe9)+'n','kXXzf':'true','EOHwk':'false','hgyGk':function(_0x48b257){return _0x48b257();},'PtwCc':_0x128d5b(_0xfb0973._0xeaf23b)+_0x128d5b(0x1d4)+_0x128d5b(_0xfb0973._0x2efc6c)+_0x128d5b(0x1c4)+'oke=\x22curre'+_0x128d5b(0x123)+'troke-widt'+_0x128d5b(0x1e2)+_0x128d5b(_0xfb0973._0x2fdda6)+_0x128d5b(0x1eb)+_0x128d5b(_0xfb0973._0x15d95a)+_0x128d5b(_0xfb0973._0x25516c)+_0x128d5b(0xf9)+'le\x20cx=\x2212\x22'+'\x20cy=\x2212\x22\x20r'+_0x128d5b(0xec)+_0x128d5b(_0xfb0973._0x40f691)+_0x128d5b(_0xfb0973._0x1c684f)+_0x128d5b(0x158)+_0x128d5b(0x19a)+'\x203-3\x2015\x200\x20'+_0x128d5b(_0xfb0973._0x579358)+'>','kYoDn':_0x128d5b(_0xfb0973._0xeaf23b)+_0x128d5b(0x1d4)+_0x128d5b(0x175)+_0x128d5b(_0xfb0973._0x533524)+_0x128d5b(0x19b)+_0x128d5b(_0xfb0973._0x3de75b)+_0x128d5b(_0xfb0973._0x10d9f4)+_0x128d5b(_0xfb0973._0x29e17a)+_0x128d5b(_0xfb0973._0x4b6906)+_0x128d5b(_0xfb0973._0x4dd9ea)+'><path\x20d=\x22'+_0x128d5b(0x17c)+_0x128d5b(0x199)+'\x202\x203h6\x22/><'+_0x128d5b(0x155),'XxisV':_0x128d5b(_0xfb0973._0x2b06e9)+_0x128d5b(0x1d4)+_0x128d5b(_0xfb0973._0x468e0d)+_0x128d5b(_0xfb0973._0x533524)+_0x128d5b(_0xfb0973._0x206c00)+_0x128d5b(_0xfb0973._0x3de75b)+_0x128d5b(0x173)+_0x128d5b(0x1e2)+_0x128d5b(0x172)+_0x128d5b(_0xfb0973._0x394103)+_0x128d5b(_0xfb0973._0x3474a4)+_0x128d5b(0x190)+_0x128d5b(0xee)+_0x128d5b(0x167)+_0x128d5b(_0xfb0973._0x3abadb)+_0x128d5b(0x1c8)+_0x128d5b(_0xfb0973._0x4b04eb)+_0x128d5b(_0xfb0973._0x17979d)+_0x128d5b(0x1c8)+_0x128d5b(0xfc)+_0x128d5b(_0xfb0973._0x5eac2d)+_0x128d5b(_0xfb0973._0x3cb034),'NiJPN':_0x128d5b(0x144)+_0x128d5b(0x1d4)+_0x128d5b(_0xfb0973._0x4a0499)+_0x128d5b(0x1c4)+_0x128d5b(0x19b)+_0x128d5b(_0xfb0973._0x3de75b)+_0x128d5b(0x173)+_0x128d5b(_0xfb0973._0x3896f8)+_0x128d5b(_0xfb0973._0x4b6906)+_0x128d5b(_0xfb0973._0x394103)+_0x128d5b(0x141)+_0x128d5b(_0xfb0973._0x214648)+_0x128d5b(_0xfb0973._0xd877cb)+'\x20x=\x223\x22\x20y=\x22'+_0x128d5b(0x1ad)+_0x128d5b(0x1ce)+_0x128d5b(0x179)+_0x128d5b(0x1c9)+_0x128d5b(_0xfb0973._0xca2a2c)+_0x128d5b(_0xfb0973._0x4773d1)+_0x128d5b(_0xfb0973._0x3165a7)+_0x128d5b(0x18b)+_0x128d5b(0x1da)+'svg>','JBusQ':_0x128d5b(0x11c),'uMnGv':_0x128d5b(0x112),'Vjsgs':'downloader','GDbox':_0x128d5b(_0xfb0973._0x2d98dd),'dYTJe':_0x128d5b(0xdb),'AYvQo':'scene','bgkDh':_0x128d5b(_0xfb0973._0x3a8a41),'lpEPY':_0x128d5b(0xe0)+_0x128d5b(0xde)+_0x128d5b(0x1ac)+_0x128d5b(0x15d)+_0x128d5b(_0xfb0973._0x20205d),'NLPxR':function(_0xc6fa1e,_0x1077ad){return _0xc6fa1e!=_0x1077ad;},'yaJHI':_0x128d5b(_0xfb0973._0x2b1cb0),'Epyxw':_0x128d5b(0x12a)+_0x128d5b(_0xfb0973._0x3af3df)};var _0x55dfec=_0x365e64[_0x128d5b(0x1d3)],_0x1a68aa=_0x128d5b(0x144)+_0x128d5b(_0xfb0973._0x5e46a4)+_0x128d5b(_0xfb0973._0x2f6f8b)+_0x128d5b(_0xfb0973._0x4aaad6)+_0x128d5b(0x19b)+_0x128d5b(0x123)+_0x128d5b(_0xfb0973._0x10d9f4)+_0x128d5b(_0xfb0973._0x3896f8)+'roke-linec'+_0x128d5b(0x1eb)+_0x128d5b(0x141)+_0x128d5b(0x190)+_0x128d5b(_0xfb0973._0x1f7cac)+_0x128d5b(_0xfb0973._0x18d1e1)+_0x128d5b(_0xfb0973._0x3f62a2)+_0x128d5b(0x14a)+_0x128d5b(0x1bf)+_0x128d5b(0x18e)+'10l5.2-1.8'+_0x128d5b(0xf1)+'path\x20d=\x22M1'+_0x128d5b(0x1b1)+_0x128d5b(0xfd)+_0x128d5b(0x1a0)+_0x128d5b(0x11b)+_0x128d5b(0xf3)+'-.6L19\x203z\x22'+_0x128d5b(0x16c),_0x5bfb9e=_0x128d5b(0x144)+_0x128d5b(0x1d4)+_0x128d5b(0x175)+_0x128d5b(0x1c4)+_0x128d5b(0x19b)+_0x128d5b(0x123)+_0x128d5b(_0xfb0973._0x10d9f4)+'h=\x221.8\x22\x20st'+_0x128d5b(_0xfb0973._0x4c04ff)+_0x128d5b(_0xfb0973._0x77725d)+_0x128d5b(0x141)+'nejoin=\x22ro'+_0x128d5b(_0xfb0973._0x5b9322)+_0x128d5b(_0xfb0973._0x46d510)+_0x128d5b(0x198)+'8\x2017V9M12\x20'+'17v-6M16\x201'+_0x128d5b(0xf8)+_0x128d5b(_0xfb0973._0x490481),_0x28d89e='<svg\x20viewB'+_0x128d5b(0x1d4)+'\x2024\x22\x20fill='+_0x128d5b(_0xfb0973._0xff363e)+_0x128d5b(0x19b)+_0x128d5b(0x123)+'troke-widt'+_0x128d5b(0x1e2)+'roke-linec'+'ap=\x22round\x22'+_0x128d5b(0x141)+_0x128d5b(0x190)+_0x128d5b(_0xfb0973._0xd877cb)+_0x128d5b(_0xfb0973._0x2aa8e2)+_0x128d5b(0x12c)+_0x128d5b(0x1ce)+_0x128d5b(0x119)+_0x128d5b(0x1c9)+'d=\x22M7\x204v16'+'M17\x204v16M3'+_0x128d5b(_0xfb0973._0x2fc8ed)+'/svg>',_0x2f6580=_0x365e64['kYoDn'],_0x85e603=_0x365e64['XxisV'],_0x1dc199=_0x128d5b(0x144)+_0x128d5b(0x1d4)+_0x128d5b(0x175)+_0x128d5b(0x1c4)+'oke=\x22curre'+_0x128d5b(_0xfb0973._0x3f4ba1)+_0x128d5b(_0xfb0973._0x21ca61)+_0x128d5b(_0xfb0973._0x3896f8)+'roke-linec'+_0x128d5b(_0xfb0973._0x394103)+'\x20stroke-li'+_0x128d5b(0x190)+'und\x22><path'+_0x128d5b(0x1d1)+_0x128d5b(0xf0)+'1\x201\x2015.71\x20'+_0x128d5b(0x129)+'\x204.5\x200\x200\x201'+'\x202.5\x208.242'+'M12\x2012v9M8'+_0x128d5b(0x1cf)+'4\x22/></svg>',_0x3c4730=_0x365e64[_0x128d5b(_0xfb0973._0x386792)],_0x297463=Object[_0x128d5b(_0xfb0973._0x4fbe8c)]({'sceneAI':!(-0x4*0xf+0x4c4+-0x487*0x1)},_0x365e64[_0x128d5b(_0xfb0973._0x28026a)]!=typeof window&&window[_0x128d5b(_0xfb0973._0x1c165b)+_0x128d5b(_0xfb0973._0x95853d)]?window[_0x128d5b(0x19f)+_0x128d5b(_0xfb0973._0xf6c29a)]:{}),_0x48c493=[{'id':_0x128d5b(_0xfb0973._0x301c2d),'label':_0x365e64['uMnGv'],'icon':_0x55dfec,'title':'Built-in\x20b'+_0x128d5b(0x142)+_0x128d5b(_0xfb0973._0x8943e8)+_0x128d5b(_0xfb0973._0x3e47eb),'api':function(){var _0x5c56da={_0x5abbde:0x139,_0x92ab98:0x10a,_0x3f3fec:0x13f},_0x3a05d9=_0x128d5b;return window['__sfxBrows'+_0x3a05d9(0x151)]?{'isOpen':window['__sfxBrows'+_0x3a05d9(0x151)][_0x3a05d9(_0x4c9068._0x3fd049)],'setOpen':function(_0x463f97){var _0x19f9bd=_0x3a05d9;_0x463f97?window[_0x19f9bd(_0x5c56da._0x5abbde)+_0x19f9bd(0x151)][_0x19f9bd(_0x5c56da._0x92ab98)]():window[_0x19f9bd(0x139)+_0x19f9bd(0x151)][_0x19f9bd(_0x5c56da._0x3f3fec)]();}}:null;}},{'id':'ai','label':_0x128d5b(0x1a9),'icon':_0x1a68aa,'title':'AI\x20SFX\x20Ass'+'istant\x20(lo'+'cal\x20AI)','api':function(){var _0x4c846f=_0x128d5b;return window[_0x4c846f(0x1af)+'istant']||null;}},{'id':_0x365e64[_0x128d5b(_0xfb0973._0x3d4454)],'label':_0x128d5b(0x1d8),'icon':_0x1dc199,'title':_0x128d5b(0xe2)+_0x128d5b(_0xfb0973._0x2ce335)+_0x128d5b(0x12d)+_0x128d5b(_0xfb0973._0x52c295)+_0x128d5b(_0xfb0973._0x410d7b),'api':function(){var _0x26525f=_0x128d5b;return window[_0x26525f(0x153)+'oader']||null;}},{'id':_0x128d5b(_0xfb0973._0x268c59),'label':_0x365e64[_0x128d5b(_0xfb0973._0x4a4c52)],'icon':_0x3c4730,'title':_0x128d5b(0x131)+_0x128d5b(0x117)+_0x128d5b(0x101)+_0x128d5b(0x154)+_0x128d5b(_0xfb0973._0x508d2d)+_0x128d5b(_0xfb0973._0xf2da41)+_0x128d5b(0x1bb)+'ts','api':function(){var _0x139be8=_0x128d5b;return window[_0x139be8(_0x94f75d._0x54077a)+_0x139be8(_0x94f75d._0x2e0ecd)]||null;}},{'id':'bgm','label':_0x128d5b(0x185),'icon':_0x85e603,'title':'Background'+_0x128d5b(0x126)+_0x128d5b(0x135)+_0x128d5b(0x111)+'ns','api':function(){return window['__sfxBgmFl'+'ow']||null;}},{'id':_0x128d5b(0x1c3),'label':_0x365e64[_0x128d5b(0xe3)],'icon':_0x5bfb9e,'title':_0x128d5b(_0xfb0973._0x185aad)+_0x128d5b(0x1e6)+'al\x20only)','api':function(){var _0x53ff0f=_0x128d5b;return window[_0x53ff0f(0xf4)+_0x53ff0f(0x1a4)]||null;}},{'id':_0x365e64[_0x128d5b(_0xfb0973._0x4cca10)],'label':_0x128d5b(_0xfb0973._0x14dcb4),'icon':_0x28d89e,'title':_0x128d5b(_0xfb0973._0x364bb7)+'e\x20Sound\x20De'+_0x128d5b(0xda),'featureFlag':_0x128d5b(_0xfb0973._0x551fd3),'api':function(){var _0x1d5ad5=_0x128d5b;return window[_0x1d5ad5(_0x522070._0x375ea7)+'Designer']||null;}},{'id':_0x365e64[_0x128d5b(_0xfb0973._0x374522)],'label':'Audio\x20Tool'+'s','icon':_0x2f6580,'title':_0x365e64[_0x128d5b(_0xfb0973._0x2860d0)],'api':function(){var _0x581d63=_0x128d5b;return _0x581d63(_0x6c82f._0x462764)!==_0x581d63(_0x6c82f._0x4e1605)?_0x29b2cb[_0x581d63(0x1ab)+'ow']||null:window[_0x581d63(0xe6)+_0x581d63(_0x6c82f._0x2c0b5b)]||null;}}],_0x18db83=null,_0x4433be={};function _0x1f4417(_0x17db3d){var _0x372bf6={_0x10bd12:0x1de},_0x6ac0cd={_0x1a1743:0x16a},_0x1231d4={_0x55ea7b:0x13c,_0x33fca4:0x1de},_0x451552={_0x49d835:0xf5},_0x4d1576={_0x1e99ee:0x160},_0x5b2a38=_0x128d5b,_0x45ed02={'CbMnF':_0x5b2a38(_0x52f453._0x40590a),'QgyCM':function(_0x5f1131,_0x17a866){var _0x35884b=_0x5b2a38;return _0x365e64[_0x35884b(_0x4d1576._0x1e99ee)](_0x5f1131,_0x17a866);}},_0x63819=null;if(_0x48c493[_0x5b2a38(_0x52f453._0x2591fa)](function(_0x4870d4){var _0x1d33b3=_0x5b2a38;_0x4870d4['id']===_0x17db3d&&(_0x63819=_0x4870d4[_0x1d33b3(_0x451552._0x49d835)]());}),_0x63819){var _0x280140=_0x5b2a38(0x13c)!=typeof _0x63819[_0x5b2a38(0x17e)]||!_0x63819[_0x5b2a38(0x17e)](),_0x549e30=document[_0x5b2a38(0x1b9)+'tor'](_0x365e64['yNAPx']);if(_0x549e30){var _0x33b7e1=_0x549e30[_0x5b2a38(0x1b9)+_0x5b2a38(0x156)](_0x5b2a38(_0x52f453._0x3ad29a)+'ngs__bar\x20.'+_0x5b2a38(0x106));if(_0x33b7e1)try{_0x33b7e1['click']();}catch(_0x13a3d5){}}_0x48c493[_0x5b2a38(_0x52f453._0x2591fa)](function(_0x4d998b){var _0x453f80=_0x5b2a38;if(_0x4d998b['id']!==_0x17db3d){var _0x24bca9=_0x4d998b[_0x453f80(0xf5)]();if(_0x24bca9&&_0x453f80(_0x1231d4._0x55ea7b)==typeof _0x24bca9[_0x453f80(0x1de)]&&'function'==typeof _0x24bca9['isOpen']&&_0x24bca9[_0x453f80(0x17e)]())try{_0x24bca9[_0x453f80(_0x1231d4._0x33fca4)](!(-0x24fe+0x1*-0x1186+0x3685));}catch(_0x1de774){}}}),_0x365e64[_0x5b2a38(_0x52f453._0x233be0)]==typeof _0x63819['setOpen']&&_0x63819[_0x5b2a38(0x1de)](_0x280140),_0x365e64[_0x5b2a38(_0x52f453._0x156487)](_0x274f2b);}else _0x365e64['jSBtI'](setTimeout,function(){var _0x4df59c=_0x5b2a38,_0x26cedc={'qkUZF':function(_0x36b1ce,_0x2a5f70){return _0x36b1ce===_0x2a5f70;}};_0x48c493['forEach'](function(_0x238aa1){var _0x2cdd2d=_0x32b2;_0x26cedc[_0x2cdd2d(_0x6ac0cd._0x1a1743)](_0x238aa1['id'],_0x17db3d)&&(_0x63819=_0x238aa1['api']());}),_0x63819&&_0x45ed02[_0x4df59c(0x197)]==typeof _0x63819[_0x4df59c(_0x372bf6._0x10bd12)]&&_0x45ed02[_0x4df59c(0xd6)](_0x1f4417,_0x17db3d);},0x52f+-0x2411*0x1+0x1f78);}function _0x274f2b(){var _0x682165={_0x5b2602:0xf5,_0x12afbd:0x13c,_0x555224:0x17e,_0x4b5a9d:0x137,_0x5270af:0x178,_0x2bcb76:0x17f},_0x32981a=_0x128d5b;_0x48c493[_0x32981a(_0x4f7e61._0x6c2f43)](function(_0x2cf0c5){var _0x5cba29=_0x32981a,_0x420029=_0x2cf0c5[_0x5cba29(_0x682165._0x5b2602)](),_0x341aae=!(!_0x420029||_0x5cba29(_0x682165._0x12afbd)!=typeof _0x420029[_0x5cba29(0x17e)]||!_0x420029[_0x5cba29(_0x682165._0x555224)]()),_0x11e4a9=_0x4433be[_0x2cf0c5['id']];_0x11e4a9&&(_0x11e4a9[_0x5cba29(0x132)+'te'](_0x5cba29(0x15f)+'ed',_0x341aae?_0x5cba29(0x113):_0x5cba29(_0x682165._0x4b5a9d)),_0x11e4a9[_0x5cba29(0x1b3)]=!(-0x1741+-0x74b*0x1+0x1e8d),_0x341aae?_0x11e4a9[_0x5cba29(_0x682165._0x5270af)]['add']('is-active'):_0x11e4a9[_0x5cba29(0x178)][_0x5cba29(_0x682165._0x2bcb76)]('is-active'));});}function _0x47edbb(){var _0x5418d1={_0x46257d:0x108},_0x382748=_0x128d5b,_0x33240c={'mTiWe':_0x382748(_0x4c94df._0x4ff2e0)+'op'},_0x1825ca=document[_0x382748(0x1b9)+_0x382748(_0x4c94df._0x5abdec)](_0x365e64[_0x382748(_0x4c94df._0x596e66)]),_0x54ff78=_0x1825ca&&_0x1825ca[_0x382748(0x1b9)+'tor']('.sfx-shell'+_0x382748(0xdd));return _0x1825ca&&_0x54ff78?(_0x18db83||((_0x18db83=document['createElem'+_0x382748(0x114)](_0x365e64['uxQWq']))['id']=_0x382748(0xeb)+'-menu',_0x18db83[_0x382748(0x132)+'te'](_0x382748(0x1ae),_0x382748(_0x4c94df._0x4060bc)),_0x18db83[_0x382748(0x132)+'te'](_0x382748(0x1b7),'SFX\x20Compos'+'er\x20tools'),_0x48c493[_0x382748(_0x4c94df._0x34e6da)](function(_0x1f1c4d){var _0x232e58=_0x382748,_0x492243={'wewPw':function(_0x8af868,_0x288827){return _0x8af868(_0x288827);}};if(_0x232e58(_0x3b9f59._0x74f7d2)!==_0x365e64[_0x232e58(_0x3b9f59._0x25519c)])_0x4f5a8c?_0x3f6ccf[_0x232e58(0x139)+_0x232e58(0x151)]['open']():_0xdf413d['__sfxBrows'+_0x232e58(_0x3b9f59._0x4a5e9f)][_0x232e58(0x13f)]();else{if(!_0x1f1c4d[_0x232e58(0x186)+'g']||_0x297463[_0x1f1c4d[_0x232e58(_0x3b9f59._0x68dc35)+'g']]){if(_0x232e58(0x13a)!==_0x365e64[_0x232e58(_0x3b9f59._0x34cdf8)])_0x54c51e=!(0x60*0x27+0x46+-0x4f7*0x3),_0x3d7774();else{var _0x39189a=document[_0x232e58(_0x3b9f59._0x4e48c3)+'ent'](_0x365e64[_0x232e58(0x1bd)]);_0x39189a['type']=_0x232e58(0x11a),_0x39189a['className']=_0x232e58(_0x3b9f59._0x70a263)+'n',_0x39189a[_0x232e58(0x1a1)]=_0x1f1c4d[_0x232e58(_0x3b9f59._0x5ce817)],_0x39189a[_0x232e58(_0x3b9f59._0x2fdb1f)+'te'](_0x232e58(0x15f)+'ed',_0x232e58(0x137)),_0x39189a['setAttribu'+'te'](_0x365e64['FYtLP'],_0x1f1c4d['id']),_0x39189a[_0x232e58(_0x3b9f59._0xa9e77d)]=_0x1f1c4d[_0x232e58(_0x3b9f59._0x3b1b71)]+(_0x232e58(_0x3b9f59._0x1b0b00)+_0x232e58(0x1b8)),_0x39189a[_0x232e58(_0x3b9f59._0x5d6d5c)][_0x232e58(_0x3b9f59._0x2961ff)+'t']=_0x1f1c4d[_0x232e58(_0x3b9f59._0x65913f)],_0x39189a['addEventLi'+_0x232e58(_0x3b9f59._0x26c4c0)](_0x232e58(_0x3b9f59._0x56e210),function(_0x37dbfc){var _0x333c02=_0x232e58;_0x37dbfc[_0x333c02(0x19c)+_0x333c02(_0x5418d1._0x46257d)](),_0x492243['wewPw'](_0x1f4417,_0x1f1c4d['id']);}),_0x4433be[_0x1f1c4d['id']]=_0x39189a,_0x18db83[_0x232e58(_0x3b9f59._0x3eedee)+'d'](_0x39189a);}}}})),_0x18db83[_0x382748(_0x4c94df._0x26478c)+_0x382748(0x1c2)+'ng']===_0x54ff78&&_0x18db83[_0x382748(_0x4c94df._0x23a5fa)]===_0x1825ca||_0x54ff78['insertAdja'+_0x382748(_0x4c94df._0x3e88d0)+'t'](_0x382748(_0x4c94df._0x9529fb),_0x18db83),document[_0x382748(0x1b6)+'ement'][_0x382748(0x178)][_0x382748(_0x4c94df._0x210d12)]('sfx-has-he'+'ader-menu'),function(_0x3dde0f){var _0x3b40b1=_0x382748,_0x171071=_0x3dde0f[_0x3b40b1(0x118)+_0x3b40b1(0x1db)+'t'](),_0x54d951=document['documentEl'+'ement']['style'];_0x54d951[_0x3b40b1(_0x1b0887._0xb0b9c0)+'y']('--sfx-hm-b'+'ottom',Math[_0x3b40b1(0x130)](_0x171071[_0x3b40b1(0x16f)])+'px'),_0x54d951['setPropert'+'y'](_0x33240c[_0x3b40b1(_0x1b0887._0x997d33)],Math[_0x3b40b1(_0x1b0887._0x471812)](_0x171071[_0x3b40b1(_0x1b0887._0x5ea1c7)]+(0x4*0x24b+0x1b99+-0x1*0x24bf))+'px');}(_0x1825ca),_0x365e64[_0x382748(0x1b2)](_0x274f2b),!(-0x1483*-0x1+0x542*-0x4+0x85)):(document[_0x382748(_0x4c94df._0x1e67d4)+_0x382748(_0x4c94df._0x1d187e)]['classList'][_0x382748(0x17f)]('sfx-has-he'+_0x382748(_0x4c94df._0x51f72d)),!(-0x928+-0x444+-0x1eb*-0x7));}function _0x1e9c94(){var _0x55a145={_0x123b78:0xdf,_0x5b1e83:0xe4,_0x5edfd7:0x1a6,_0x94c7d9:0x16b,_0x1539ef:0x1a6,_0x3fe22d:0x164,_0x2f942a:0x138,_0x349970:0x103,_0x462ce0:0x102,_0x48bca6:0x103,_0x2c5819:0x1e0,_0x386cef:0x1dd,_0x178bbe:0x156,_0x113ada:0x19e},_0x269f8e=_0x128d5b,_0x542436={'TyVYQ':_0x365e64['MHHmy'],'Noiye':_0x269f8e(0xe5)+_0x269f8e(0xd7),'BgRCr':_0x269f8e(0x1bc)+_0x269f8e(0x121),'TeAWD':'sfx-scene-'+_0x269f8e(_0x5d4fda._0x40848a)+_0x269f8e(_0x5d4fda._0x4f3c11),'ZKAjh':_0x365e64[_0x269f8e(_0x5d4fda._0xbce976)]},_0x2c9af8=-0xc61+0x9b7+0x2aa;!function _0x132880(){var _0x31777f={_0x196961:0x1dc},_0xa12577={_0x3a7ee1:0x12f},_0x4b0e7c=_0x269f8e;if(_0x4b0e7c(_0x55a145._0x123b78)==='bTeZl'){if(_0x47edbb()){var _0xe60f44=!(-0x1*-0x1ddd+-0x1*0x207e+0x2a2);return new MutationObserver(function(){var _0x104221=_0x4b0e7c,_0x216bb7={'ahkcJ':_0x542436[_0x104221(_0x31777f._0x196961)]};_0xe60f44||(_0xe60f44=!(0x189+-0xb0f*0x1+0x986),setTimeout(function(){var _0x35c170=_0x104221;_0x35c170(0x187)!==_0x216bb7[_0x35c170(0x12b)]?(_0x19feac[_0x2f5019]=!!_0x4bb205,_0x3b743a&&_0x202719[_0x35c170(_0xa12577._0x3a7ee1)]&&(_0x5d85e8['remove'](),_0x589309=null,_0x4a85b2={},_0x1e3a3b())):(_0xe60f44=!(0x10a2+-0x1*-0x1df5+-0x2e96),_0x47edbb());},-0x42e+-0x25d6+0x2a36));})[_0x4b0e7c(_0x55a145._0x5b1e83)](document[_0x4b0e7c(0x1a5)],{'childList':!(-0x225d+0x57b+0x1ce2),'subtree':!(-0x3*-0xb96+0x1fe1+0x1*-0x42a3)}),window['addEventLi'+_0x4b0e7c(0x103)](_0x4b0e7c(0x10b),_0x47edbb),window[_0x4b0e7c(_0x55a145._0x5edfd7)+_0x4b0e7c(0x103)](_0x542436[_0x4b0e7c(_0x55a145._0x94c7d9)],_0x274f2b),window['addEventLi'+_0x4b0e7c(0x103)]('sfx-ai-ass'+_0x4b0e7c(0x125)+'dy',_0x274f2b),window[_0x4b0e7c(_0x55a145._0x5edfd7)+'stener'](_0x4b0e7c(0x152)+_0x4b0e7c(0xea)+'y',_0x274f2b),window[_0x4b0e7c(_0x55a145._0x1539ef)+_0x4b0e7c(0x103)](_0x542436[_0x4b0e7c(0x143)],_0x274f2b),window['addEventLi'+_0x4b0e7c(0x103)](_0x542436[_0x4b0e7c(0x196)],_0x274f2b),window[_0x4b0e7c(0x1a6)+'stener'](_0x4b0e7c(_0x55a145._0x3fe22d)+_0x4b0e7c(_0x55a145._0x2f942a)+'y',_0x274f2b),window[_0x4b0e7c(_0x55a145._0x5edfd7)+_0x4b0e7c(_0x55a145._0x349970)](_0x4b0e7c(_0x55a145._0x462ce0)+_0x4b0e7c(0x184),_0x274f2b),window[_0x4b0e7c(_0x55a145._0x1539ef)+_0x4b0e7c(_0x55a145._0x48bca6)](_0x4b0e7c(_0x55a145._0x2c5819)+_0x4b0e7c(_0x55a145._0x386cef)+_0x4b0e7c(0x166),_0x274f2b),window['addEventLi'+_0x4b0e7c(0x103)](_0x542436[_0x4b0e7c(0x163)],_0x274f2b),document[_0x4b0e7c(_0x55a145._0x1539ef)+'stener'](_0x4b0e7c(0x13e),function(){setTimeout(_0x274f2b,-0x2c*-0xdb+0x1b7*-0xe+-0x2*0x6d1);}),void[0x1597*0x1+0x2*-0x133+0x12cd*-0x1,0x10b4+-0xbbe+-0x3ca*0x1,0x1003*0x1+0x77d+-0x1528,0x1e9b*0x1+-0x1f*0xb1+-0x47c,-0x2313+-0x228b+0x4f62,0xa*-0x240+0x8e3*-0x3+0x44b1][_0x4b0e7c(0x133)](function(_0x4e4d5f){setTimeout(_0x274f2b,_0x4e4d5f);});}(_0x2c9af8+=-0x16*0x8b+0xe1+0x6d*0x1a)<0x20b7+-0xee6*0x1+-0x116d&&setTimeout(_0x132880,-0x19cc+-0x17b9+0x321b);}else return!(_0x4b0e7c(0x11c)==typeof _0x41aa9a||!_0x12b4ba[_0x4b0e7c(0x1b9)+_0x4b0e7c(_0x55a145._0x178bbe)](_0x4b0e7c(_0x55a145._0x113ada)+'ngs'));}();}function _0x317e79(){var _0x488bf1=_0x128d5b;if(_0x488bf1(_0x2bf353._0x30ae7b)===_0x365e64['rcjOw'])return!(_0x488bf1(0x11c)==typeof document||!document[_0x488bf1(_0x2bf353._0xdb5c67)+_0x488bf1(0x156)](_0x488bf1(_0x2bf353._0x15da24)+'ngs'));else _0x569892['id']===_0x526393&&(_0x3b4e2b=_0x55ef0f[_0x488bf1(_0x2bf353._0x167ed7)]());}function _0x446878(){var _0x4d5e1b=_0x128d5b;if(_0x4d5e1b(_0x4bab82._0x19427f)!==_0x4d5e1b(_0x4bab82._0x39aa88)){if(!_0x317e79()){var _0x44e262=document[_0x4d5e1b(_0x4bab82._0x491e5d)+'tor'](_0x365e64[_0x4d5e1b(0x147)]);_0x44e262&&_0x44e262[_0x4d5e1b(_0x4bab82._0x19a10a)]();}}else _0x3fc32c[_0x4d5e1b(_0x4bab82._0x4e6b7f)]&&_0x114e67[_0x4d5e1b(_0x4bab82._0x36e125)](_0x3a4ab1[_0x4d5e1b(_0x4bab82._0x4e6b7f)],{'childList':!(0x24d9*-0x1+-0x769+-0xb*-0x406),'subtree':!(-0x16*-0x138+-0x31*-0x61+-0x2d61)});}function _0x54880d(){var _0x4b6029=_0x128d5b,_0x4b390a=document[_0x4b6029(_0x543eef._0x4348e8)+_0x4b6029(0x156)](_0x4b6029(_0x543eef._0x58108c)+_0x4b6029(0xd8));if(_0x4b390a){var _0x46d8ce=_0x4b390a[_0x4b6029(0x1b9)+_0x4b6029(_0x543eef._0x304550)](_0x365e64[_0x4b6029(0x110)]);if(_0x46d8ce)try{_0x46d8ce[_0x4b6029(0x13e)]();}catch(_0x28de35){}}}if(_0x365e64[_0x128d5b(0x16d)]!=typeof document&&(document[_0x128d5b(_0xfb0973._0xfd97d6)+_0x128d5b(0x103)]('click',function(_0xa509fe){var _0xf24a40=_0x128d5b;_0xa509fe[_0xf24a40(_0x2bff7c._0x19a9fd)]&&_0xa509fe[_0xf24a40(_0x2bff7c._0x19a9fd)][_0xf24a40(0x1e9)]&&_0xa509fe[_0xf24a40(_0x2bff7c._0x58021)][_0xf24a40(_0x2bff7c._0x33f1dc)]('.sfx-profi'+'le')&&_0x365e64[_0xf24a40(0x1b2)](_0x317e79)&&(_0xa509fe[_0xf24a40(_0x2bff7c._0x190c01)+_0xf24a40(_0x2bff7c._0x878e2e)](),_0xa509fe[_0xf24a40(0x19c)+_0xf24a40(0x108)](),_0x365e64[_0xf24a40(_0x2bff7c._0xbd5872)](_0x54880d));},!(-0x24c3+0x7*-0xb6+0x5*0x859)),document['addEventLi'+_0x128d5b(_0xfb0973._0x273ced)](_0x128d5b(0x14d),function(_0x27b421){var _0x5814ba=_0x128d5b;_0x365e64[_0x5814ba(0x1c0)]===_0x27b421[_0x5814ba(_0x6afe3b._0x3e2279)]&&_0x317e79()&&(_0x27b421[_0x5814ba(_0x6afe3b._0x22965a)+_0x5814ba(0x149)](),_0x27b421[_0x5814ba(0x19c)+'ation'](),_0x54880d());},!(0x675*-0x2+0x19c*-0x3+0x11be)),_0x365e64[_0x128d5b(0x1a3)](_0x128d5b(_0xfb0973._0x194f32),typeof MutationObserver))){var _0x5e41bb=new MutationObserver(function(){var _0x1bc99c=_0x128d5b,_0x2f258e=_0x317e79(),_0xb85ce5=document[_0x1bc99c(_0x2f6155._0xf4afad)+'tor'](_0x1bc99c(_0x2f6155._0x3b004e)+'le');_0x2f258e?(document[_0x1bc99c(0x1b6)+'ement']&&document[_0x1bc99c(0x1b6)+_0x1bc99c(0x1b5)][_0x1bc99c(0x178)][_0x1bc99c(0x109)](_0x365e64[_0x1bc99c(0x1ea)]),_0xb85ce5&&(_0xb85ce5['classList']['add'](_0x1bc99c(0x193)),_0xb85ce5['setAttribu'+'te'](_0x1bc99c(_0x2f6155._0x5ed17d)+_0x1bc99c(0x183),_0x365e64[_0x1bc99c(_0x2f6155._0x502357)]))):(document[_0x1bc99c(0x1b6)+_0x1bc99c(_0x2f6155._0x27a14e)]&&document[_0x1bc99c(_0x2f6155._0x2fe18e)+_0x1bc99c(_0x2f6155._0x43b7c0)][_0x1bc99c(_0x2f6155._0x2d54a2)][_0x1bc99c(_0x2f6155._0x16e0e5)]('sfx-has-se'+_0x1bc99c(_0x2f6155._0x7dbb70)+'n'),_0xb85ce5&&(_0xb85ce5[_0x1bc99c(_0x2f6155._0x3bfef8)]['remove'](_0x1bc99c(_0x2f6155._0x333589)),_0xb85ce5[_0x1bc99c(0x132)+'te'](_0x1bc99c(_0x2f6155._0xfac4a4)+_0x1bc99c(_0x2f6155._0x398dea),_0x365e64[_0x1bc99c(0xf7)])));});document['body']?_0x5e41bb[_0x128d5b(_0xfb0973._0x44351b)](document[_0x128d5b(0x1a5)],{'childList':!(-0x1ad5*-0x1+-0x1*-0x20bc+0x1*-0x3b91),'subtree':!(0x206+0x339+0x4f*-0x11)}):document[_0x128d5b(_0xfb0973._0xfd97d6)+'stener'](_0x128d5b(_0xfb0973._0x5a660c)+'Loaded',function(){var _0x10aed2=_0x128d5b;document[_0x10aed2(_0x5a69c4._0x56abb4)]&&_0x5e41bb[_0x10aed2(_0x5a69c4._0x2c2385)](document['body'],{'childList':!(-0x1a08+0x158f+0x479),'subtree':!(-0x15a5+0x1*-0x8a7+0x1e4c)});});}window[_0x128d5b(0x1d7)+'ngs']={'isOpen':_0x317e79,'open':_0x446878,'close':_0x54880d,'toggle':function(){var _0x1b8b9b=_0x128d5b;_0x365e64['QOKlu'](_0x317e79)?_0x54880d():_0x365e64[_0x1b8b9b(_0x275018._0x52be6b)](_0x446878);}},window[_0x128d5b(_0xfb0973._0x1955b2)+_0x128d5b(_0xfb0973._0x1000bd)]={'refresh':_0x274f2b,'activate':_0x1f4417,'getFeatureFlags':function(){var _0x5c2589=_0x128d5b;return Object[_0x5c2589(0x17b)]({},_0x297463);},'setFeatureFlag':function(_0x3c8e8a,_0x4a01d9){var _0x2bcd5b=_0x128d5b;_0x297463[_0x3c8e8a]=!!_0x4a01d9,_0x18db83&&_0x18db83[_0x2bcd5b(0x12f)]&&(_0x18db83[_0x2bcd5b(_0x75cb51._0xab5179)](),_0x18db83=null,_0x4433be={},_0x47edbb());}},_0x365e64[_0x128d5b(0xe8)]===document[_0x128d5b(0xf6)]?document[_0x128d5b(0x1a6)+_0x128d5b(0x103)](_0x365e64['Epyxw'],_0x1e9c94):_0x1e9c94();}()));function _0x32b2(_0x17a44b,_0x248af4){_0x17a44b=_0x17a44b-(0x1*0x204a+0x74c*-0x4+0x122*-0x2);var _0x5635c9=_0x3b21();var _0x2a7e9a=_0x5635c9[_0x17a44b];if(_0x32b2['JhoKQU']===undefined){var _0x214513=function(_0x4f4de2){var _0x5b443f='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var _0x5d44e8='',_0x359415='';for(var _0x3ed0df=0xc8c+0x6b8+-0x1344,_0x3af09d,_0x2e5072,_0x475270=0x792+0x335*0x3+-0x1131;_0x2e5072=_0x4f4de2['charAt'](_0x475270++);~_0x2e5072&&(_0x3af09d=_0x3ed0df%(0x424+-0x4b*-0x46+0x3*-0x836)?_0x3af09d*(-0x1ba4+-0x2345*-0x1+-0x761)+_0x2e5072:_0x2e5072,_0x3ed0df++%(-0x1490+-0x2*-0xb52+-0x210*0x1))?_0x5d44e8+=String['fromCharCode'](0x1670*0x1+-0x9f*-0x30+0x3341*-0x1&_0x3af09d>>(-(0x985+0x6*0x539+-0x1*0x28d9)*_0x3ed0df&-0x232e*-0x1+-0x1*-0x863+0x2b8b*-0x1)):0xe4*0xd+0x9d*-0x5+0x1*-0x883){_0x2e5072=_0x5b443f['indexOf'](_0x2e5072);}for(var _0x53736e=0x55*0x72+0x1*-0x1acf+-0xb0b,_0x32fab1=_0x5d44e8['length'];_0x53736e<_0x32fab1;_0x53736e++){_0x359415+='%'+('00'+_0x5d44e8['charCodeAt'](_0x53736e)['toString'](-0x2*-0xc9b+-0x21c2+0x89c))['slice'](-(0xa17+-0x1354+0x93f));}return decodeURIComponent(_0x359415);};_0x32b2['rVJxjs']=_0x214513,_0x32b2['RSBmbs']={},_0x32b2['JhoKQU']=!![];}var _0x1b2590=_0x5635c9[-0x22fd+-0x3*-0x709+0x2*0x6f1],_0x367c41=_0x17a44b+_0x1b2590,_0x1f046b=_0x32b2['RSBmbs'][_0x367c41];return!_0x1f046b?(_0x2a7e9a=_0x32b2['rVJxjs'](_0x2a7e9a),_0x32b2['RSBmbs'][_0x367c41]=_0x2a7e9a):_0x2a7e9a=_0x1f046b,_0x2a7e9a;}function _0x3b21(){var _0x3ef4e0=['zMvHDhvYzuzSyq','DvP5u04','y2vUDevSzw1LBG','ywrLCI1Tzw51','yxbWzw5Kq2HPBa','mtmGmtnOne0XmW','x19ZzNHqCMvZzq','AvfysKy','ms44ltuUmKW1ia','BMDZx19IyxiGlG','BMvQB2LUpsjYBW','ihG9iJmIihK9iG','C2v0uhjVCgvYDa','AxmTywn0AxzL','De1HBMfNzxi','ChjLDMLVDxnfBa','vgvbv0q','q2jnBKy','nu00ide5Ade2tq','nIaZideYidmToq','mtHnmtiGm2mTmW','B2TLpsjJDxjYzq','C3rVCfbYB3bHzW','Afn2shi','lNnMEc1Zzxr0Aq','x19ZzNHgzwf0Dq','lJqUnKWXosa3lG','DgL0Bgu','quHvzNK','tKXqEfi','DgLJCW','yM9KEq','ywrKrxzLBNrmAq','tg9HzgvK','iJe4iIbYpsiZiG','quKGu0zy','AwnVBG','x19ZzNHcz21gBa','zsWGDM9SDw1Lia','mYiGD2LKDgG9iG','CM9Szq','x19ZzNHbAufZCW','vxnHz2uGyw5HBa','osaZBc42ideUnW','AgXxq1m','zgLZywjSzwq','zd0IttmGowGXoa','zw1LBNq','zg9JDw1LBNrfBa','yxjPys1SywjLBa','yw4+','CxvLCNLtzwXLyW','ywqGBwfUywDLCG','yxjYyw5Nzw1LBG','C2z4lwjNBs1MBa','tuLWsve','mZu4nZKWEKjkzeLN','lJHmmtiGmtDSlq','CvjozK4','C2nLBMvbsq','zw1LBNrtAwjSAq','yw5HBhL0AwnZ','iM5VBMuIihn0CG','igq9iK00ide5vG','Bg9HzgLUzW','ogDZyKfkuq','lZ48y2LYy2XLia','mIiVpJXWyxrOia','mtGIlZ48l3n2zW','mtGXnJuWn2XyC1H5Eq','r05ly2i','zgvZAwDUzxiTCG','mtGIigHLAwDODa','ide3BdqGnca0lq','Dw5KiJ48CMvJDa','igq9iK00ide0lG','BgrNy0G','uhr3q2m','B3G9iJaGmcaYna','x19ZzNHty2vUzq','y3G9iJyIign5pq','x19ZzNHtzxr0Aq','rg93BMXVywrLCG','nJq0ndCYBMDSwKPs','ide3AdiIlZ48lW','z0nSAwvUDfjLyW','vhLwwve','lw1HBMfNzxiTCG','C2v0t3bLBG','C2z4lwHHCY1Zzq','C2z4lxbYzxnLDa','A2v5','Ad0Ims44iIbZDa','BhbfufK','uu9lBhu','nev1Ee1NDa','ExrPy3mGkgXVyW','lNnMEc1ZAgvSBa','D056CgG','y2XVC2vZDa','t3zNs04','yxa9iNjVDw5KiG','mtG2mda4mxrptvf1rG','uwD5q00','zs1JAgfUz2vK','BMDZ','igq9iK0XmIaZBa','C2LNBMvY','qw5HBhL0AwnZ','C3rVCMuGu0zyia','x190AxrSzq','lcbUB3jTywXPEG','yLrLwMW','vhjPBsWGzMfKzq','Ade4tteYidnJmW','t25SAw5LierVDW','zfLusMu','B2jZzxj2zq','C2z4lwXPy2vUCW','x19ZzNHbDwrPBW','sw9pBg8','EwfkseK','DhrPBMDZlw9Wzq','CI10ywiTCMvHza','C2z4lwHLywrLCG','psi5iI8+phbHDa','A1HyEMy','Dw5KiJ48Cgf0Aa','Dwn0AxzLkq','odK5qtCGnYaWia','tdeYidn6iI8+pa','CK1LBNu','mtCGns4ZBdeUna','x19ZzNHbBMfSEq','yxbP','CMvHzhLtDgf0zq','ru9iD2S','n3yTmYiVpJWVCW','Dw5KiJ48y2LYyW','x19ZzNHizwfKzq','phbHDgGGzd0Itq','y3G9iJe4iIbJEq','tdiXiduUm2WTmq','rxnJyxbL','yNjVD3nLCG','ms44iduUmKWXoq','twfUywDLCIdIGjqG','C2z4lwj1zgr5lq','C3rLBMvY','ChjLC2v0CW','DgfYz2v0','C2z4lwj1DhrVBG','BvrPv2u','yxrPB24','ywrK','B3bLBG','CMvZAxPL','mJu4ndKYnuz1uKDxDa','iI8+pc9ZDMC+','nwWXmI0YDJeZiG','ywz0zxjLBMq','DfbbuLK','ihrYyw5ZAxrPBW','qNjVD3nLCG','Dhj1zq','zw50','CNqSigfUzcbYzq','tg9JywWGu2nLBG','BMuGuhjLC2v0ia','z2v0qM91BMrPBG','psiXnIiGCNG9iG','yNv0Dg9U','nMWTlJyTms43ta','Dw5KzwzPBMvK','Dg9VBgjHCG','lNnMEc1WCM9MAq','AgD5r2S','nZa4mJjoB21YwgG','B3CTCMvHzhK','mZa4se9IAu1r','BNrdB2XVCIiGCW','phnWyw4+pc9ZCa','Axn0yw50lxjLyq','ig11C2LJihn0yq','vvPivuS','vg9VBhm','ogGXlJC5ytqUnq','re9nq29UDgvUDa','ywHRy0O','nciGD2LKDgG9iG','twvKAweGjIbbDq','ideYAde4iI8+pa','CgfYzw50tM9Kzq','CM91BMq','u0zyifrPBwvSAq','C2v0qxr0CMLIDq','zM9YrwfJAa','vMPZz3m','CNqGyw5KigvUza','uhjLC2v0CW','zMfSC2u','Dg9VBhmTCMvHza','x19ZzNHcCM93CW','uLn3CwS','u2nLBMuGquK','zNvUy3rPB24','mtjbuMLutxa','y2XPy2S','y2XVC2u','yxvKAw8','ihn0CM9Rzs1SAq','CM93C2vYlcbKBW','qMDsq3i','phn2zYb2Awv3qG','psiXnIiGCJ0ImW','ChjLDMvUDerLzG','sKv5BvC','Aw5Uzxjive1m','yxvSDa','ideWBc01lJiGmq','zgf0ys10B29S','yxjPys1LEhbHBG','A2v5zg93BG','mta2nJGYntjizLbyqKy','vNLxyuq','DMC+','zxjuywi','C2z4lwjYB3DZzq','x19ZzNHeB3DUBa','u2f2zsWGzxHWBW','l3n2zZ4','Dg9Y','tMLkue4','idmGmYaXnsaWia','yMDRrgG','C2z4lwHTx19IDa','Dgv4DenVBNrLBG','C2z4lwrVD25SBW','kg5VBI1Kzxn0CG','D25SB2fKCYbHBG','yxjPys1WCMvZCW','qvbPveO','AKPgC3i','ngPhqMfyAG','wKTbAMG','C2z4lwf1zgLVlq','BgfZDenOAwXK','zwfKEq','igq9iK05ide4vG','y3jLyxrLrwXLBq','ttKGmJfwosiVpG','CwTvwKy','tM9PEwu','lZ48l3n2zZ4','sKj1C1e','ls1ZzNGTAg0TDa','yM90Dg9T','zcbPBxbVCNq','DxfVt0C','CM9Rzs1SAw5LyW','DhjVA2uTD2LKDa','qvL2uw8','idi0iIbMAwXSpq','BMXVywrLCIdIGjqG','r0rIB3G','y2XHC3nmAxn0','psiXociGCNG9iG','CMvZ','yxnZAwDU','ttmGmtjOmMWYlq','BgfIzwW','AxnpCgvU','CMvTB3zL','AcbKpsjnmYaXmG','x19OzwfKzxi','zgLVigrVD25SBW','zgvK','CMvHzhK','qKDniezSB3C'];_0x3b21=function(){return _0x3ef4e0;};return _0x3b21();}
+/*
+  SFX Composer — header menu.
+
+  Puts tool buttons (Browser, AI SFX, Analytics, Scene AI) in the panel's top bar,
+  right beside the "SFX Composer" title, instead of floating at the bottom.
+  The tools themselves are unchanged; this only decides where their buttons are
+  and where their panels open (below the top bar).
+
+  The top bar belongs to the main app, which may re-render it. A
+  MutationObserver puts the menu back if that happens. If the top bar can't be
+  found at all, nothing here activates and the original floating buttons stay.
+*/
+(function () {
+  'use strict';
+
+  var ICON = {
+    globe:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+    sparkle:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3l.6 1.7L21 5.3l-1.4.6L19 7.6l-.6-1.7L17 5.3l1.4-.6L19 3z"/></svg>',
+    chart:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 17V9M12 17v-6M16 17v-3"/></svg>',
+    film:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 12h18"/></svg>',
+    wave:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h2l2-6 3 12 3-9 2 3h6"/></svg>',
+    music:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    cloudDownload:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9M8 17l4 4 4-4"/></svg>',
+    presets:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/><path d="M13 13h4M13 17h2"/></svg>',
+    buddy:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="11" r="1.5" fill="currentColor"/><circle cx="15" cy="11" r="1.5" fill="currentColor"/><path d="M10 15h4M12 2v4M2 12h2M20 12h2"/></svg>'
+  };
+
+  // Feature Flags configuration
+  // Controls future feature rollouts. Scene AI implementation is preserved for future release.
+  var FEATURE_FLAGS = Object.assign({
+    sceneAI: false // Temporarily hidden; will launch in a future product update
+  }, (typeof window !== 'undefined' && window.__sfxFeatures) ? window.__sfxFeatures : {});
+
+  var TOOLS = [
+    { id: 'browser', label: 'Browser', icon: ICON.globe, title: 'Built-in browser, downloads and import', api: function () { return window.__sfxBrowserTab ? { isOpen: window.__sfxBrowserTab.isOpen, setOpen: function (v) { v ? window.__sfxBrowserTab.open() : window.__sfxBrowserTab.close(); } } : null; } },
+    { id: 'ai', label: 'AI SFX', icon: ICON.sparkle, title: 'AI SFX Assistant (local AI)', api: function () { return window.__sfxAiAssistant || null; } },
+    { id: 'downloader', label: 'Downloader', icon: ICON.cloudDownload, title: 'Online Downloader — Media & Audio download manager', api: function () { return window.__sfxDownloader || null; } },
+    { id: 'presets', label: 'Presets', icon: ICON.presets, title: 'SFX Timeline Preset Manager — Save, export, and restore SFX arrangements', api: function () { return window.__sfxPresetManager || null; } },
+    { id: 'bgm', label: 'BGM Flow', icon: ICON.music, title: 'Background music start and end transitions', api: function () { return window.__sfxBgmFlow || null; } },
+    { id: 'analytics', label: 'Analytics', icon: ICON.chart, title: 'Usage analytics (local only)', api: function () { return window.__sfxAnalytics || null; } },
+    { id: 'scene', label: 'Scene AI', icon: ICON.film, title: 'Local Scene Sound Designer', featureFlag: 'sceneAI', api: function () { return window.__sfxSceneDesigner || null; } },
+    { id: 'audio', label: 'Audio Tools', icon: ICON.wave, title: 'Trim, fade, normalize, volume (non-destructive)', api: function () { return window.__sfxAudioTools || null; } }
+  ];
+
+  var menu = null;
+  var utilsGroup = null;
+  var buttons = {};
+
+  function build() {
+    menu = document.createElement('div');
+    menu.id = 'sfx-header-menu';
+    menu.setAttribute('role', 'toolbar');
+    menu.setAttribute('aria-label', 'SFX Composer tools');
+
+    TOOLS.forEach(function (tool) {
+      if (tool.featureFlag && !FEATURE_FLAGS[tool.featureFlag]) {
+        return; // Temporarily omitted from navigation
+      }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sfx-hm__btn';
+      b.title = tool.title;
+      b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('data-tool', tool.id);
+      b.innerHTML = tool.icon + '<span class="sfx-hm__label"></span>';
+      b.lastChild.textContent = tool.label;
+      b.title = tool.label + ' — ' + tool.title;
+      b.addEventListener('click', function (event) {
+        event.stopPropagation();
+        activate(tool.id);
+      });
+      buttons[tool.id] = b;
+      menu.appendChild(b);
+    });
+
+    // Separate Right-Side Utility Group (beside user profile)
+    utilsGroup = document.createElement('div');
+    utilsGroup.id = 'sfx-hm-right-utils';
+    utilsGroup.className = 'sfx-hm__utils';
+
+    // Message from Creator + Plugin Update button
+    var annBtn = document.createElement('button');
+    annBtn.type = 'button';
+    annBtn.id = 'sfx-hm-ann-btn';
+    annBtn.className = 'sfx-hm__util-btn';
+    annBtn.title = 'Message from Creator & Plugin Updates';
+    annBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
+      '<span id="sfx-hm-ann-badge" class="sfx-hm__unread-dot" style="display:none;">0</span>';
+    annBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (window.__sfxAnnouncements) window.__sfxAnnouncements.openModal();
+    });
+    utilsGroup.appendChild(annBtn);
+
+    // Workspace Settings button
+    var wsBtn = document.createElement('button');
+    wsBtn.type = 'button';
+    wsBtn.id = 'sfx-hm-ws-btn';
+    wsBtn.className = 'sfx-hm__util-btn';
+    wsBtn.title = 'Workspace Settings (Display Mode, Visible Tabs, Auto Save)';
+    wsBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>';
+    wsBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (window.__sfxWorkspaceSettings) window.__sfxWorkspaceSettings.openModal();
+    });
+    utilsGroup.appendChild(wsBtn);
+  }
+
+  var MODULE_SCRIPTS = {
+    browser: ['./browser-companion-client.js', './browser-tab.js', './browser-downloads.js', './browser-view.js'],
+    ai: ['./ai-providers.js', './ai-assistant.js'],
+    downloader: ['./online-downloader.js'],
+    presets: ['./sfx-preset-manager.js'],
+    bgm: ['./bgm-flow.js'],
+    analytics: ['./analytics.js'],
+    scene: ['./timeline-control.js', './scene-designer.js'],
+    audio: ['./audio-context-manager.js', './ai-enhance-service.js', './essential-sound.js', './audio-tools.js']
+  };
+
+  var loadedScripts = Object.create(null);
+  var loadingModules = Object.create(null);
+
+  function loadScriptOnce(src) {
+    if (loadedScripts[src]) return loadedScripts[src];
+    loadedScripts[src] = new Promise(function (resolve, reject) {
+      if (typeof document === 'undefined' || !document.head) {
+        resolve();
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('Failed to load module script: ' + src)); };
+      document.head.appendChild(s);
+    });
+    return loadedScripts[src];
+  }
+
+  function ensureToolLoaded(id) {
+    var list = MODULE_SCRIPTS[id];
+    if (!list || !list.length) return Promise.resolve();
+    if (loadingModules[id]) return loadingModules[id];
+    loadingModules[id] = Promise.all(list.map(function (src) {
+      return loadScriptOnce(src);
+    }));
+    return loadingModules[id];
+  }
+
+  function preloadModulesIdle() {
+    var ids = TOOLS.filter(function (t) {
+      return !(t.featureFlag && !FEATURE_FLAGS[t.featureFlag]) && MODULE_SCRIPTS[t.id];
+    }).map(function (t) { return t.id; });
+    var idx = 0;
+    function step() {
+      if (idx >= ids.length) return;
+      var id = ids[idx++];
+      ensureToolLoaded(id).catch(function () {});
+      if (idx < ids.length) {
+        if (typeof requestIdleCallback === 'function') {
+          requestIdleCallback(step, { timeout: 250 });
+        } else {
+          setTimeout(step, 40);
+        }
+      }
+    }
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(step, { timeout: 300 });
+    } else {
+      setTimeout(step, 120);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__sfxModuleLoader = {
+      loadTool: ensureToolLoaded,
+      getModuleScripts: function () { return Object.assign({}, MODULE_SCRIPTS); },
+      getLoadedScripts: function () { return Object.keys(loadedScripts); }
+    };
+  }
+
+  function activate(id) {
+    var target = null;
+    TOOLS.forEach(function (tool) {
+      if (tool.id === id) target = tool.api();
+    });
+    if (!target) {
+      if (MODULE_SCRIPTS[id]) {
+        ensureToolLoaded(id).then(function () {
+          var loadedTarget = null;
+          TOOLS.forEach(function (tool) {
+            if (tool.id === id) loadedTarget = tool.api();
+          });
+          if (loadedTarget && typeof loadedTarget.setOpen === 'function') {
+            activate(id);
+          }
+        }).catch(function () {});
+        return;
+      }
+      // If module is still loading, retry after short wait
+      setTimeout(function () {
+        TOOLS.forEach(function (tool) {
+          if (tool.id === id) target = tool.api();
+        });
+        if (target && typeof target.setOpen === 'function') {
+          activate(id);
+        }
+      }, 150);
+      return;
+    }
+    var opening = typeof target.isOpen === 'function' ? !target.isOpen() : true;
+    // Release active audio preview when switching tabs
+    if (window.__sfxAnalytics && typeof window.__sfxAnalytics.stopPreview === 'function') {
+      try { window.__sfxAnalytics.stopPreview(); } catch (eStop) {}
+    }
+    // Close Settings overlay if open, so the newly selected tool is immediately visible
+    var curSettings = document.querySelector('.sfx-settings');
+    if (curSettings) {
+      var doneBtn = curSettings.querySelector('.sfx-settings__bar .sfx-button');
+      if (doneBtn) {
+        try { doneBtn.click(); } catch (err) {}
+      }
+    }
+    // Open the target tool FIRST (when opening) so the underlying SFX Library
+    // is never exposed between closing the previous tool and opening the new one.
+    if (opening && typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.classList.add('sfx-has-tool-open');
+    }
+    if (opening && typeof target.setOpen === 'function') {
+      target.setOpen(true);
+    }
+    // Now close any other open tools.
+    TOOLS.forEach(function (tool) {
+      if (tool.id === id) return;
+      var other = tool.api();
+      if (other && typeof other.setOpen === 'function' && typeof other.isOpen === 'function' && other.isOpen()) {
+        try { other.setOpen(false); } catch (e) {}
+      }
+    });
+    if (!opening && typeof target.setOpen === 'function') {
+      target.setOpen(false);
+    }
+    refresh();
+  }
+
+  function refresh() {
+    var ws = window.__sfxWorkspaceSettings ? window.__sfxWorkspaceSettings.getSettings() : null;
+    if (menu && ws) {
+      menu.classList.toggle('sfx-hm--icons', !!ws.compactNav);
+    }
+    var anyOpen = false;
+    TOOLS.forEach(function (tool) {
+      var api = tool.api();
+      var open = !!(api && typeof api.isOpen === 'function' && api.isOpen());
+      if (open) anyOpen = true;
+      var btn = buttons[tool.id];
+      if (!btn) return;
+      if (ws && ws.visibleTabs && Object.prototype.hasOwnProperty.call(ws.visibleTabs, tool.id)) {
+        btn.style.display = ws.visibleTabs[tool.id] === false ? 'none' : '';
+      }
+      btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+      // Keep buttons fully responsive and at 100% opacity
+      btn.disabled = false;
+      if (open) {
+        btn.classList.add('is-active');
+      } else {
+        btn.classList.remove('is-active');
+      }
+    });
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.classList.toggle('sfx-has-tool-open', anyOpen);
+    }
+  }
+
+  var lastMeasuredBottom = -1;
+  function measure(header) {
+    var r = header.getBoundingClientRect();
+    var scale = (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('sfx-display-laptop')) ? 0.82 : 1;
+    var bottom = Math.round(r.bottom / scale);
+    if (bottom === lastMeasuredBottom) return;
+    lastMeasuredBottom = bottom;
+    var root = document.documentElement.style;
+    root.setProperty('--sfx-hm-bottom', bottom + 'px');
+    root.setProperty('--sfx-hm-top', (bottom + 6) + 'px');
+  }
+
+  function attach() {
+    var header = document.querySelector('.sfx-shell__header');
+    var title = header && header.querySelector('.sfx-shell__title');
+    if (!header || !title) {
+      document.documentElement.classList.remove('sfx-has-header-menu');
+      return false;
+    }
+    if (!menu) build();
+    if (menu.previousElementSibling !== title || menu.parentNode !== header) {
+      title.insertAdjacentElement('afterend', menu);
+    }
+    if (utilsGroup) {
+      var profile = header.querySelector('.sfx-profile');
+      if (profile) {
+        if (utilsGroup.nextElementSibling !== profile || utilsGroup.parentNode !== header) {
+          header.insertBefore(utilsGroup, profile);
+        }
+      } else if (utilsGroup.parentNode !== header) {
+        header.appendChild(utilsGroup);
+      }
+    }
+    document.documentElement.classList.add('sfx-has-header-menu');
+    measure(header);
+    refresh();
+    return true;
+  }
+
+  function start() {
+    var tries = 0;
+    (function wait() {
+      if (attach()) {
+        // The app can re-render its header; observe #root (direct children) instead of document.body subtree.
+        var pending = false;
+        var rootNode = document.getElementById('root') || document.body;
+        new MutationObserver(function () {
+          if (pending) return;
+          pending = true;
+          var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 50); };
+          raf(function () {
+            pending = false;
+            var h = document.querySelector('.sfx-shell__header');
+            if (!h || !menu || menu.parentNode !== h) attach();
+          });
+        }).observe(rootNode, { childList: true });
+        window.addEventListener('resize', attach);
+        window.addEventListener('sfx-license-changed', refresh);
+        window.addEventListener('sfx-ai-assistant-ready', refresh);
+        window.addEventListener('sfx-browser-tab-ready', refresh);
+        window.addEventListener('sfx-bgm-flow-ready', refresh);
+        window.addEventListener('sfx-scene-designer-ready', refresh);
+        window.addEventListener('sfx-audio-tools-ready', refresh);
+        window.addEventListener('sfx-buddy-ready', refresh);
+        window.addEventListener('sfx-preset-manager-ready', refresh);
+        window.addEventListener('sfx-downloader-ready', refresh);
+        if (window.__sfxWorkspaceSettings && typeof window.__sfxWorkspaceSettings.subscribe === 'function') {
+          window.__sfxWorkspaceSettings.subscribe(refresh);
+        }
+        if (window.__sfxAnnouncements && typeof window.__sfxAnnouncements.fetchAnnouncements === 'function') {
+          setTimeout(function () { window.__sfxAnnouncements.fetchAnnouncements(false).catch(function () {}); }, 1500);
+        }
+        preloadModulesIdle();
+        document.addEventListener('click', function (e) {
+          var t = e && e.target;
+          if (t && t.closest && t.closest('button') && !(menu && menu.contains && menu.contains(t))) {
+            setTimeout(refresh, 0);
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e && e.key === 'Escape') {
+            setTimeout(refresh, 0);
+          }
+        });
+        refresh();
+        return;
+      }
+      tries += 1;
+      if (tries < 100) setTimeout(wait, 150); // ~15 s, then leave the floating buttons alone
+    })();
+  }
+
+  // ── Global Application-Level Settings Controller ──
+  function isSettingsOpen() {
+    return !!(typeof document !== 'undefined' && document.querySelector('.sfx-settings'));
+  }
+
+  function openSettings() {
+    if (!isSettingsOpen()) {
+      var profBtn = document.querySelector('.sfx-profile');
+      if (profBtn) profBtn.click();
+    }
+  }
+
+  function closeSettings() {
+    var curSettings = document.querySelector('.sfx-settings');
+    if (curSettings) {
+      var doneBtn = curSettings.querySelector('.sfx-settings__bar .sfx-button');
+      if (doneBtn) {
+        try { doneBtn.click(); } catch (err) {}
+      }
+    }
+  }
+
+  function toggleSettings() {
+    if (isSettingsOpen()) closeSettings();
+    else openSettings();
+  }
+
+  // Profile button toggle: if Settings is already open, clicking Profile toggles it closed
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', function (e) {
+      var prof = e.target && e.target.closest && e.target.closest('.sfx-profile');
+      if (prof) {
+        if (isSettingsOpen()) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeSettings();
+        }
+      }
+    }, true);
+
+    // Escape key closes Settings overlay and returns to active tool
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isSettingsOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSettings();
+      }
+    }, true);
+
+    // Observe Settings view opening/closing to update UI state
+    if (typeof MutationObserver !== 'undefined') {
+      var settingsObserver = new MutationObserver(function () {
+        var open = isSettingsOpen();
+        var profBtn = document.querySelector('.sfx-profile');
+        if (open) {
+          if (document.documentElement) document.documentElement.classList.add('sfx-has-settings-open');
+          if (profBtn) {
+            profBtn.classList.add('is-active');
+            profBtn.setAttribute('aria-expanded', 'true');
+          }
+        } else {
+          if (document.documentElement) document.documentElement.classList.remove('sfx-has-settings-open');
+          if (profBtn) {
+            profBtn.classList.remove('is-active');
+            profBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+      });
+      if (document.body) {
+        settingsObserver.observe(document.body, { childList: true, subtree: true });
+      } else {
+        document.addEventListener('DOMContentLoaded', function () {
+          if (document.body) settingsObserver.observe(document.body, { childList: true, subtree: true });
+        });
+      }
+    }
+  }
+
+  window.__sfxSettings = {
+    isOpen: isSettingsOpen,
+    open: openSettings,
+    close: closeSettings,
+    toggle: toggleSettings
+  };
+
+  window.__sfxHeaderMenu = {
+    refresh: refresh,
+    activate: activate,
+    getFeatureFlags: function () {
+      return Object.assign({}, FEATURE_FLAGS);
+    },
+    setFeatureFlag: function (name, enabled) {
+      FEATURE_FLAGS[name] = !!enabled;
+      if (menu && menu.parentNode) {
+        menu.remove();
+        menu = null;
+        buttons = {};
+        attach();
+      }
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

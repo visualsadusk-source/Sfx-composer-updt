@@ -1,1 +1,450 @@
-(function(_0x240d18,_0x44c13c){var _0x4713ec={_0xf87846:0x130,_0x3ec27c:0x15c,_0x1459f4:0x187,_0x4bf708:0xe2},_0x4c5e88=_0x51e7,_0x402f81=_0x240d18();while(!![]){try{var _0x3fae5d=parseInt(_0x4c5e88(_0x4713ec._0xf87846))/(0x16a1+-0x17b*0x13+0x581)+parseInt(_0x4c5e88(_0x4713ec._0x3ec27c))/(-0x114d+0x1645*-0x1+0x2794)+parseInt(_0x4c5e88(_0x4713ec._0x1459f4))/(-0x1452+0x187d+0x428*-0x1)+parseInt(_0x4c5e88(0x199))/(-0x20a2+0x3*0x6b7+0xc81)+-parseInt(_0x4c5e88(0x183))/(-0x140e+-0x30f+0x2a*0x8d)*(parseInt(_0x4c5e88(0x137))/(0x11*0x17b+0x1f*0x10f+-0x39f6))+parseInt(_0x4c5e88(0x18a))/(-0x2516+-0x1595+0x3ab2)+parseInt(_0x4c5e88(0xf1))/(-0x91*-0x5+-0x1977+0x16aa)*(-parseInt(_0x4c5e88(_0x4713ec._0x4bf708))/(0x27e+-0x68e+0x1*0x419));if(_0x3fae5d===_0x44c13c)break;else _0x402f81['push'](_0x402f81['shift']());}catch(_0x2cca21){_0x402f81['push'](_0x402f81['shift']());}}}(_0x40c0,-0x6c6cd*0x1+0x3*0xdc06+0x1afe6*0x5),!(function(){'use strict';var _0x1b5271={_0x4f5020:0x161,_0x57b7f:0xe5,_0x512b88:0x14d,_0x4050a5:0xe6,_0x4e5083:0x13c,_0x4190ca:0x173,_0x18dbf5:0x121,_0x5c5253:0x198,_0x5ecea1:0x101,_0xbdb5e2:0x114,_0x995313:0x17d,_0x2f3714:0x172,_0x54e3bd:0x125,_0x45864a:0x111,_0x57105d:0xfc,_0x16528c:0xf8,_0x228115:0x192,_0x17e5bb:0xf8,_0x27b206:0x16a,_0x29a9cf:0xf8,_0x572349:0x160,_0x1a2b1b:0x102,_0x1988ce:0x133,_0x59df8e:0xf7,_0x371c4c:0x100,_0x424f85:0xf8,_0x36be91:0x191,_0x57c9c7:0xf9,_0x35b6bc:0xf3,_0x3136ad:0x171},_0xb26f2a={_0x5d1a65:0x13f},_0x1ab9dd={_0x1c92b8:0x106,_0x24dedf:0x165,_0x517981:0x163},_0x41b5b9={_0x59a5dc:0xef,_0x3afac3:0x176,_0x69de2b:0x184},_0x166811={_0x1a94d7:0x184,_0x4dde9b:0x19c,_0x5237ac:0x108,_0xfad1a5:0xe7,_0x1b2fa1:0x131},_0x381c28={_0x3b90f2:0x139,_0x1a2c69:0x18d},_0x4d0d39={_0x5e9e0f:0x159},_0x2850d3={_0x4e8252:0x151},_0x7f8b99={_0x39ee1f:0x120,_0x160df4:0x10f,_0x2b3276:0x108,_0x2c7a4c:0xe7,_0x17a2d7:0x131},_0x2401c3={_0x18cc63:0x173},_0x437001={_0x56c0f4:0x126},_0x4e8173={_0x41950a:0xe1,_0x27e029:0x148,_0xaa9d16:0x14f,_0x485887:0x165,_0x9aef5c:0x10b,_0x14f6b5:0xe1},_0x3818fb={_0x590121:0x119,_0x5009ec:0xfe,_0x42cbde:0x169,_0x4af703:0x13f,_0x15194d:0x154,_0x25c291:0x160},_0xea1ffc={_0x5c012e:0x133,_0x29d5ba:0xe7},_0x557b07={_0x591fb8:0x112,_0x25fcb3:0xf0,_0x156288:0x136,_0x55f50d:0x112},_0x5e323d={_0xead9ea:0x197,_0x40478b:0x141,_0x8cb9a8:0xfd,_0x2c0d8a:0xe7,_0x45c5cb:0x131},_0x41adf8={_0x5372cc:0x17c},_0x1f1762={_0x333e09:0x174},_0xf50eaf={_0x598a10:0x141,_0x3f6672:0x127},_0x443cdf={_0x938e8b:0x140,_0x34639d:0x140,_0x491855:0x17b,_0x41bb24:0x156},_0x56cd77={_0x4e8149:0x17e},_0x1133fa={_0x1610f6:0xfe},_0x1f939a={_0x274221:0x12a},_0x3d371c={_0x182e28:0x116,_0x3cb18e:0x13f},_0x170f47={_0x4256fb:0x13e},_0x598178={_0x565619:0x13f},_0x21ee7d={_0x31c9bf:0xfe,_0x8486e9:0x169,_0x5219a8:0xfe,_0x40c89c:0x184},_0x2df2db={_0x5b2c36:0x142,_0x1154b2:0x181,_0x396dee:0x157,_0x2d813c:0x165,_0xaf686:0x10b},_0x248fd2={_0xbab8b6:0x177,_0x309c8d:0x108},_0x36e2ad=_0x51e7,_0x1d8c7a={'wQHIW':'sfxLocalAi'+_0x36e2ad(_0x1b5271._0x4f5020),'PFzux':_0x36e2ad(0x165),'fUNJu':function(_0x39a04d,_0x3397c4){return _0x39a04d==_0x3397c4;},'mZSDq':_0x36e2ad(_0x1b5271._0x57b7f),'oOcZd':function(_0x3fe334,_0x1146ab){return _0x3fe334(_0x1146ab);},'IjhoS':_0x36e2ad(0x117),'gddoQ':function(_0x37a959,_0x1313ba,_0x56805d){return _0x37a959(_0x1313ba,_0x56805d);},'nKsFJ':function(_0x5787ad,_0x5991f9){return _0x5787ad(_0x5991f9);},'iZoNr':'ollama\x20--v'+_0x36e2ad(0x143),'fjqSw':_0x36e2ad(_0x1b5271._0x512b88),'VruZI':function(_0x1db183,_0x385601){return _0x1db183===_0x385601;},'CBzgp':_0x36e2ad(_0x1b5271._0x4050a5),'vPYVL':_0x36e2ad(_0x1b5271._0x4e5083),'HLVsy':_0x36e2ad(_0x1b5271._0x4190ca),'qIQwf':'GzQCk','ODtpv':function(_0x313d4c,_0x27c011){return _0x313d4c!==_0x27c011;},'gHCgf':_0x36e2ad(0x18c)+_0x36e2ad(_0x1b5271._0x18dbf5),'SffDq':_0x36e2ad(_0x1b5271._0x5c5253)+_0x36e2ad(_0x1b5271._0x5ecea1),'MQfbg':'ollama','FjUJD':_0x36e2ad(0x153),'QqQHc':function(_0x2e4077,_0x1b95d6){return _0x2e4077!==_0x1b95d6;},'xQGny':'ntksl','riAOo':_0x36e2ad(0x11c)+_0x36e2ad(_0x1b5271._0xbdb5e2)+_0x36e2ad(_0x1b5271._0x995313)+_0x36e2ad(0xe9),'iNioi':function(_0x2bcbcc,_0x1e4b9e){return _0x2bcbcc+_0x1e4b9e;},'oMLdo':_0x36e2ad(_0x1b5271._0x2f3714),'FYZIO':function(_0x1b056d,_0x48b4b9,_0x40f544){return _0x1b056d(_0x48b4b9,_0x40f544);},'yPDXX':'/api/pull','qDkGX':_0x36e2ad(0x19c)+_0x36e2ad(_0x1b5271._0x54e3bd),'EdizQ':function(_0x12376a,_0x46266f){return _0x12376a+_0x46266f;},'mZJIz':_0x36e2ad(_0x1b5271._0x45864a)+_0x36e2ad(_0x1b5271._0x57105d),'kVbvL':_0x36e2ad(0x107),'nOkCB':function(_0x51a7ae,_0x4399f8){return _0x51a7ae!=_0x4399f8;},'GUQxJ':function(_0x143d61,_0x43106a){return _0x143d61>_0x43106a;}};function _0x3915e6(_0x26a1d3){var _0x40a7cf=_0x36e2ad;try{localStorage['setItem'](_0x1d8c7a[_0x40a7cf(_0x248fd2._0xbab8b6)],JSON[_0x40a7cf(_0x248fd2._0x309c8d)](_0x26a1d3));}catch(_0x2be4e3){}}function _0x2dc655(){var _0x595536=_0x36e2ad;try{if(window['cep_node']&&_0x1d8c7a[_0x595536(_0x2df2db._0x5b2c36)]==typeof window[_0x595536(_0x2df2db._0x1154b2)]['require'])return window['cep_node'][_0x595536(0x10b)];if(_0x1d8c7a[_0x595536(_0x2df2db._0x396dee)](_0x595536(_0x2df2db._0x2d813c),typeof window[_0x595536(0x10b)]))return window[_0x595536(_0x2df2db._0xaf686)];}catch(_0x2cc775){}return null;}function _0x38ded5(){var _0x294302={_0x4bc7df:0x12a,_0x1cc0f1:0x116},_0x51c08d=_0x36e2ad;this[_0x51c08d(_0x21ee7d._0x31c9bf)]=(function(){var _0x14e43e=_0x51c08d,_0x5ea74d={'ollamaUrl':_0x14e43e(_0x294302._0x4bc7df)+_0x14e43e(0xfa)+'34','model':'llama3.2'};try{var _0x27ac43=localStorage[_0x14e43e(0x17f)]('sfxLocalAi'+'Settings');return _0x27ac43?Object[_0x14e43e(_0x294302._0x1cc0f1)]({},_0x5ea74d,JSON[_0x14e43e(0x13a)](_0x27ac43)):_0x5ea74d;}catch(_0x12b92e){return _0x5ea74d;}}()),this[_0x51c08d(_0x21ee7d._0x8486e9)]=new Set(),this[_0x51c08d(0x13f)]={'status':_0x1d8c7a['mZSDq'],'ollamaInstalled':!(-0x1cb+0x421+-0x255*0x1),'serverRunning':!(-0xfa7+-0x1465+0x240d),'version':'','model':this[_0x51c08d(_0x21ee7d._0x5219a8)][_0x51c08d(_0x21ee7d._0x40c89c)],'modelInstalled':!(0x1d1f+-0x1b*0xf7+-0x311),'progress':null,'errorMessage':''};}_0x38ded5[_0x36e2ad(_0x1b5271._0x16528c)][_0x36e2ad(_0x1b5271._0x228115)]=function(_0x3e2077){var _0x592967={_0x363c35:0x10c},_0x8f2d88=_0x36e2ad;this['listeners'][_0x8f2d88(0x19d)](_0x3e2077),_0x3e2077(this['state']);var _0x3b4584=this;return function(){var _0x4ae220=_0x8f2d88;_0x3b4584[_0x4ae220(0x169)][_0x4ae220(_0x592967._0x363c35)](_0x3e2077);};},_0x38ded5['prototype'][_0x36e2ad(0x179)]=function(){var _0x862e6d=_0x36e2ad,_0x4adb36=this;this[_0x862e6d(0x169)][_0x862e6d(_0x170f47._0x4256fb)](function(_0x4fa318){var _0x4a4b56=_0x862e6d;try{_0x1d8c7a[_0x4a4b56(0x15f)](_0x4fa318,_0x4adb36[_0x4a4b56(_0x598178._0x565619)]);}catch(_0x26f93d){}});},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(0x154)]=function(_0x31aa0b){var _0x38b588=_0x36e2ad;this[_0x38b588(0x13f)]=Object[_0x38b588(_0x3d371c._0x182e28)]({},this[_0x38b588(_0x3d371c._0x3cb18e)],_0x31aa0b),this['emit']();},_0x38ded5[_0x36e2ad(_0x1b5271._0x17e5bb)][_0x36e2ad(0x156)+'rl']=function(){var _0x162c70=_0x36e2ad;return this['settings']['ollamaUrl']||_0x162c70(_0x1f939a._0x274221)+'alhost:114'+'34';},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(_0x1b5271._0x27b206)]=function(_0x599236){var _0x4b4595=_0x36e2ad;this['settings']['model']=_0x599236,_0x3915e6(this[_0x4b4595(0xfe)]),this['setState']({'model':_0x599236,'modelInstalled':!(-0x1*-0x1625+-0xdfd*-0x1+-0x2421)});},_0x38ded5['prototype'][_0x36e2ad(0x194)+'rl']=function(_0x536895){var _0x44b61e=_0x36e2ad;this[_0x44b61e(0xfe)][_0x44b61e(0x134)]=_0x536895,_0x3915e6(this[_0x44b61e(_0x1133fa._0x1610f6)]);},_0x38ded5[_0x36e2ad(0xf8)]['fetchWithT'+'imeout']=function(_0x401799,_0x4dece1,_0x3dc948){var _0x1f6993=_0x36e2ad;if(_0x1d8c7a[_0x1f6993(_0x443cdf._0x938e8b)]!==_0x1d8c7a[_0x1f6993(_0x443cdf._0x34639d)])_0x374ef1&&(_0x2e448c+=':\x20'+_0x1f19d1[_0x1f6993(_0x443cdf._0x491855)](0x2599+0x2425+0x2*-0x24df,0x2678+-0xa30+0x1a4*-0x11));else{var _0x5cfd7d=new AbortController(),_0x1f0462=_0x1d8c7a['gddoQ'](setTimeout,function(){var _0x51f978=_0x1f6993;if(_0x51f978(0x128)===_0x51f978(0x14e))return _0x3f5fd3[_0x51f978(_0x56cd77._0x4e8149)]>0x12a9+0x23e9+-0x1*0x3692;else _0x5cfd7d[_0x51f978(0x159)]();},_0x3dc948||0xf57+0x3*0x281+-0xb22),_0x3fce1a=Object['assign']({},_0x4dece1,{'signal':_0x5cfd7d['signal']});return fetch(this[_0x1f6993(_0x443cdf._0x41bb24)+'rl']()+_0x401799,_0x3fce1a)[_0x1f6993(0x164)](function(){clearTimeout(_0x1f0462);});}},_0x38ded5[_0x36e2ad(_0x1b5271._0x29a9cf)][_0x36e2ad(_0x1b5271._0x572349)+'r']=function(){var _0x5eb6a8=_0x36e2ad;return this[_0x5eb6a8(0x197)+_0x5eb6a8(_0xf50eaf._0x598a10)](_0x5eb6a8(_0xf50eaf._0x3f6672)+'on',{},-0x704*0x2+-0x167*-0xb+-0x371*-0x3)['then'](function(_0x55c8cf){var _0x2b2da1=_0x5eb6a8;return _0x55c8cf['ok']?_0x55c8cf[_0x2b2da1(0x107)]()['then'](function(_0x367925){return{'running':!(0x245f+0x611+0x610*-0x7),'version':_0x367925&&_0x367925['version']||''};}):{'running':!(0x7ff+-0xec*0x22+0x175a),'version':''};})[_0x5eb6a8(0x131)](function(){return{'running':!(0x25*-0x4+-0x5*-0x5ff+-0x2*0xeb3),'version':''};});},_0x38ded5[_0x36e2ad(0xf8)]['checkExecu'+_0x36e2ad(_0x1b5271._0x1a2b1b)+'de']=function(){var _0x2126e0=_0x36e2ad,_0x1d4702=_0x2dc655();return _0x1d4702?new Promise(function(_0x5494c1){var _0x3b070f=_0x51e7,_0x4c08d1={'MAIij':function(_0x4eac95,_0x2b2277){var _0x4ce829=_0x51e7;return _0x1d8c7a[_0x4ce829(0x168)](_0x4eac95,_0x2b2277);}};try{_0x1d4702(_0x3b070f(0x148)+_0x3b070f(0x16e))[_0x3b070f(0x138)](_0x1d8c7a[_0x3b070f(0x135)],{'timeout':0x1388},function(_0x5883a7){_0x4c08d1['MAIij'](_0x5494c1,!_0x5883a7);});}catch(_0x29a2ec){_0x5494c1(!(-0x15ba+-0x24ce+-0x87*-0x6f));}}):Promise[_0x2126e0(_0x1f1762._0x333e09)](!(-0x22de+-0x13d9+0x36b8));},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(_0x1b5271._0x1988ce)+_0x36e2ad(_0x1b5271._0x59df8e)]=function(){var _0x5a761b={_0x52c2d7:0x107},_0x2ac09a=_0x36e2ad;return this[_0x2ac09a(_0x5e323d._0xead9ea)+_0x2ac09a(_0x5e323d._0x40478b)](_0x2ac09a(_0x5e323d._0x8cb9a8),{},0x1013+0xcd1*0x1+-0x112c)[_0x2ac09a(_0x5e323d._0x2c0d8a)](function(_0x1112d0){var _0x10310f=_0x2ac09a;return _0x1112d0['ok']?_0x1112d0[_0x10310f(_0x5a761b._0x52c2d7)]():[];})[_0x2ac09a(0xe7)](function(_0x584286){var _0x3165aa=_0x2ac09a;if(_0x3165aa(0x14d)===_0x1d8c7a[_0x3165aa(_0x41adf8._0x5372cc)])return _0x584286&&_0x584286[_0x3165aa(0x12c)]||[];else _0x322246(!(0x144c+-0x2f1*-0x5+-0x2300));})[_0x2ac09a(_0x5e323d._0x45c5cb)](function(){return[];});},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(_0x1b5271._0x371c4c)+_0x36e2ad(0x180)]=function(_0x5052dd){var _0xc8cd51=_0x36e2ad,_0x18c880={'sNUcG':function(_0x2a8ae9,_0x450a4f){return _0x2a8ae9<_0x450a4f;},'JYfGh':function(_0x6d576a,_0x3999ef){var _0x2a409b=_0x51e7;return _0x1d8c7a[_0x2a409b(0x110)](_0x6d576a,_0x3999ef);}},_0x3dc3ed=_0x1d8c7a['nKsFJ'](String,_0x5052dd||'')[_0xc8cd51(0xf0)+'e']()[_0xc8cd51(0x195)](),_0x2850eb=_0x3dc3ed['split'](':')[-0x1*-0xdfa+-0x6ab+0x74f*-0x1];return this[_0xc8cd51(_0xea1ffc._0x5c012e)+_0xc8cd51(0xf7)]()[_0xc8cd51(_0xea1ffc._0x29d5ba)](function(_0x6d7b7b){var _0x33c585=_0xc8cd51;for(var _0x542143=-0x1b5a+0x6*-0x1b3+0x258c;_0x18c880[_0x33c585(0x103)](_0x542143,_0x6d7b7b['length']);_0x542143++){if(String(_0x6d7b7b[_0x542143]&&_0x6d7b7b[_0x542143][_0x33c585(_0x557b07._0x591fb8)]||'')[_0x33c585(_0x557b07._0x25fcb3)+'e']()===_0x3dc3ed)return _0x6d7b7b[_0x542143][_0x33c585(0x112)];}for(var _0x5780b1=0x3e*0x6f+0x21*0xb5+-0x3237;_0x5780b1<_0x6d7b7b['length'];_0x5780b1++){if(_0x18c880[_0x33c585(0x123)](_0x33c585(_0x557b07._0x156288),_0x33c585(0xf2)))_0x165e1c[_0x33c585(0x169)][_0x33c585(0x10c)](_0x16870d);else{if(String(_0x6d7b7b[_0x5780b1]&&_0x6d7b7b[_0x5780b1][_0x33c585(_0x557b07._0x591fb8)]||'')[_0x33c585(0xf0)+'e']()[_0x33c585(0xf4)](':')[-0x80f*0x1+0x3d3+0x4*0x10f]===_0x2850eb)return _0x6d7b7b[_0x5780b1][_0x33c585(_0x557b07._0x55f50d)];}}return _0x6d7b7b[_0x33c585(0x17e)]>-0x3*-0xc45+-0x1117+0x13b8*-0x1&&_0x6d7b7b[0x2*-0x97a+0xf5*-0xe+-0x29*-0xca]['name']?_0x6d7b7b[0x31*0x70+-0xc44+-0x92c][_0x33c585(0x112)]:null;});},_0x38ded5['prototype'][_0x36e2ad(0x113)]=function(_0x197c39){var _0x1836c3=_0x36e2ad;return this[_0x1836c3(0x100)+_0x1836c3(0x180)](_0x197c39)['then'](function(_0x3d39b6){return!!_0x3d39b6;});},_0x38ded5[_0x36e2ad(_0x1b5271._0x424f85)][_0x36e2ad(0x144)]=function(){var _0x3fba38={_0x4825e4:0x19b,_0x104423:0x132,_0x2f9e7d:0x109,_0x4c2548:0x175,_0x2bd84d:0x129,_0x49655f:0x100,_0x4727bb:0x180,_0x25afaf:0x13f,_0x427740:0x184,_0x44d336:0xe7},_0x12daf2={_0x507745:0x14c},_0x3818a4={_0xfad33a:0x13f,_0x5b264f:0x115},_0x593523={_0x4376c6:0xff,_0x1ee41c:0x161,_0x3821d3:0x116},_0x5b8357=_0x36e2ad,_0x4a56b8={'tURIZ':_0x1d8c7a[_0x5b8357(_0x3818fb._0x590121)]};if(_0x1d8c7a['VruZI'](_0x5b8357(0x11b),_0x1d8c7a['qIQwf']))this[_0x5b8357(_0x3818fb._0x5009ec)]=(function(){var _0x5a15b4=_0x5b8357,_0x5e3203={'ollamaUrl':_0x5a15b4(0x12a)+_0x5a15b4(0xfa)+'34','model':_0x5a15b4(_0x593523._0x4376c6)};try{var _0x5e8f7f=_0x376177['getItem'](_0x5a15b4(0x15b)+_0x5a15b4(_0x593523._0x1ee41c));return _0x5e8f7f?_0x4d6216[_0x5a15b4(_0x593523._0x3821d3)]({},_0x5e3203,_0x208853['parse'](_0x5e8f7f)):_0x5e3203;}catch(_0x579b3f){return _0x5e3203;}}()),this[_0x5b8357(_0x3818fb._0x42cbde)]=new _0x5d8c18(),this[_0x5b8357(_0x3818fb._0x4af703)]={'status':'checking','ollamaInstalled':!(0xe*0x241+0x731+-0x227*0x12),'serverRunning':!(-0x95c+-0xc6b+0x1*0x15c8),'version':'','model':this[_0x5b8357(0xfe)][_0x5b8357(0x184)],'modelInstalled':!(-0xe3e+-0x26a5+0x34e4),'progress':null,'errorMessage':''};else{var _0x26be11=this;return this[_0x5b8357(_0x3818fb._0x15194d)]({'status':_0x5b8357(0xe5),'errorMessage':''}),this[_0x5b8357(_0x3818fb._0x25c291)+'r']()[_0x5b8357(0xe7)](function(_0x28b097){var _0x391bdc=_0x5b8357,_0x16b7ae={'DcOQx':function(_0x5808fd,_0x9e01fb){return _0x5808fd(_0x9e01fb);},'OLYyY':_0x1d8c7a[_0x391bdc(_0x3fba38._0x4825e4)],'lclFS':_0x391bdc(_0x3fba38._0x104423)+_0x391bdc(0x167)};if(_0x1d8c7a[_0x391bdc(_0x3fba38._0x2f9e7d)]!=='GxDks'){var _0x3fc6af={'completedBytes':_0xa8ed72[_0x391bdc(_0x3fba38._0x4c2548)],'totalBytes':_0x282f62[_0x391bdc(0x166)]};_0x3210f9[_0x391bdc(0x154)]({'progress':_0x3fc6af}),_0x5121f3&&_0x16b7ae[_0x391bdc(0x145)](_0x2034f4,_0x3fc6af);}else return _0x28b097[_0x391bdc(_0x3fba38._0x2bd84d)]?_0x26be11[_0x391bdc(_0x3fba38._0x49655f)+_0x391bdc(_0x3fba38._0x4727bb)](_0x26be11[_0x391bdc(_0x3fba38._0x25afaf)][_0x391bdc(_0x3fba38._0x427740)])[_0x391bdc(_0x3fba38._0x44d336)](function(_0x215b16){var _0x14fa5d=_0x391bdc,_0x5d2577=!!_0x215b16,_0x34ae11=_0x215b16||_0x26be11[_0x14fa5d(_0x3818a4._0xfad33a)][_0x14fa5d(0x184)];return _0x26be11['setState']({'ollamaInstalled':!(0x254d+0x322*-0x7+-0xf5f),'serverRunning':!(-0x52c+-0x1f*-0x5b+-0x1f3*0x3),'version':_0x28b097[_0x14fa5d(0x158)],'model':_0x34ae11,'modelInstalled':_0x5d2577}),_0x5d2577?_0x26be11['setState']({'status':_0x4a56b8[_0x14fa5d(0xf6)]}):_0x26be11['setState']({'status':'model-requ'+_0x14fa5d(_0x3818a4._0x5b264f)}),_0x26be11[_0x14fa5d(0x13f)];}):_0x26be11['checkExecu'+_0x391bdc(0x102)+'de']()[_0x391bdc(0xe7)](function(_0x3013df){var _0x535ccc=_0x391bdc;if(_0x16b7ae[_0x535ccc(0xe8)]===_0x16b7ae[_0x535ccc(0xe8)])return _0x26be11[_0x535ccc(0x154)]({'ollamaInstalled':_0x3013df,'serverRunning':!(0x1cb6+-0x1*-0x618+-0x22cd),'status':_0x3013df?_0x16b7ae['lclFS']:_0x535ccc(_0x12daf2._0x507745)+_0x535ccc(0xf5)}),_0x26be11[_0x535ccc(0x13f)];else throw _0x48c6c4(_0x5d796b),_0xe0486d;});});}},_0x38ded5[_0x36e2ad(_0x1b5271._0x17e5bb)]['startServe'+'r']=function(){var _0x1705f1={_0x593e89:0x11c,_0x4ec831:0x114},_0x31ef68=_0x36e2ad,_0x1ac6cf={'JZSji':_0x31ef68(0x165)},_0x1c1bb4=this,_0x2bb4c6=_0x2dc655();if(!_0x2bb4c6)return Promise[_0x31ef68(_0x4e8173._0x41950a)](new Error(_0x1d8c7a['gHCgf']));this['setState']({'status':_0x1d8c7a[_0x31ef68(0x196)],'errorMessage':''});try{_0x2bb4c6(_0x31ef68(_0x4e8173._0x27e029)+'ess')[_0x31ef68(0x147)](_0x1d8c7a['MQfbg'],[_0x1d8c7a['FjUJD']],{'detached':!(0x39e+0x538+-0x8d6),'stdio':_0x31ef68(0xe3),'windowsHide':!(-0x203e*0x1+0x7a0+0x189e)})['unref']();}catch(_0x476211){if(_0x1d8c7a[_0x31ef68(0xed)](_0x1d8c7a[_0x31ef68(_0x4e8173._0xaa9d16)],_0x31ef68(0x152))){if(_0x5cec03['cep_node']&&_0x31ef68(_0x4e8173._0x485887)==typeof _0x30cefc['cep_node']['require'])return _0x564f76[_0x31ef68(0x181)][_0x31ef68(_0x4e8173._0x9aef5c)];if(_0x1ac6cf['JZSji']==typeof _0x3f9d27[_0x31ef68(0x10b)])return _0x3f2940[_0x31ef68(0x10b)];}else return this[_0x31ef68(0x154)]({'status':_0x31ef68(0x18e),'errorMessage':_0x1d8c7a['riAOo']}),Promise[_0x31ef68(_0x4e8173._0x14f6b5)](_0x476211);}var _0x51daf8=0x1*-0x1369+-0x20d2+0x343b;return new Promise(function(_0x502360,_0x5a6751){var _0x40599b=_0x31ef68,_0x302182={'ldiJE':_0x40599b(_0x1705f1._0x593e89)+_0x40599b(_0x1705f1._0x4ec831)+_0x40599b(0x17d)+_0x40599b(0xe9),'BGVqP':function(_0x910ecf,_0x33b384){return _0x1d8c7a['nKsFJ'](_0x910ecf,_0x33b384);},'JIsvZ':function(_0x3b6cfc,_0x3e2d55){return _0x3b6cfc>=_0x3e2d55;}};if(_0x1d8c7a['ODtpv'](_0x40599b(0x16b),_0x40599b(0x16b)))return this[_0x40599b(0x154)]({'status':_0x40599b(0x18e),'errorMessage':_0x302182[_0x40599b(0x16f)]}),_0x3e0651['reject'](_0x4f802a);else!function _0x4f4cd0(){var _0x532144={_0x51c62b:0x158,_0x180620:0x154,_0x1faf04:0x18e,_0x347888:0x10d,_0x924331:0x18b},_0x126e66=_0x40599b;_0x1c1bb4[_0x126e66(0x160)+'r']()['then'](function(_0x532606){var _0x281fce=_0x126e66;return _0x532606[_0x281fce(0x129)]?(_0x1c1bb4['setState']({'serverRunning':!(-0x7a2*0x2+0xe33+-0xd*-0x15),'ollamaInstalled':!(-0x26e2+0x6b*-0xd+-0x2c51*-0x1),'version':_0x532606[_0x281fce(_0x532144._0x51c62b)]}),void _0x302182['BGVqP'](_0x502360,_0x532606)):_0x302182[_0x281fce(0x182)](_0x51daf8+=0xb3f*-0x1+-0x1787+0x24ba,0x1*-0x8e7+0x3a8c+-0x2c5)?(_0x1c1bb4[_0x281fce(_0x532144._0x180620)]({'status':_0x281fce(_0x532144._0x1faf04),'errorMessage':_0x281fce(_0x532144._0x347888)+_0x281fce(0xeb)+_0x281fce(0x13d)+'cal\x20server'+_0x281fce(0x19a)+_0x281fce(_0x532144._0x924331)}),void _0x302182[_0x281fce(0x149)](_0x5a6751,new Error(_0x281fce(0x190)+'rt-timeout'))):void setTimeout(_0x4f4cd0,0x19b0+-0x930+-0x2*0x746);});}();});},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(_0x1b5271._0x36be91)]=function(_0x520d3a,_0x53a87b){var _0x15955d={_0x5896ce:0x15e,_0x1db139:0xec},_0x464770={_0x3a5084:0x186},_0x3033ce=_0x36e2ad,_0x4d36e1={'AzLdI':'error'},_0x2acdc7=this;return this['setState']({'status':'downloadin'+_0x3033ce(0x185),'errorMessage':'','progress':null}),_0x1d8c7a['FYZIO'](fetch,this['getOllamaU'+'rl']()+_0x1d8c7a[_0x3033ce(_0x7f8b99._0x39ee1f)],{'method':_0x3033ce(0xea),'headers':{'Content-Type':_0x1d8c7a[_0x3033ce(_0x7f8b99._0x160df4)]},'body':JSON[_0x3033ce(_0x7f8b99._0x2b3276)]({'name':_0x520d3a,'stream':!(0x1305+-0x351*0x1+0x192*-0xa)})})[_0x3033ce(_0x7f8b99._0x2c7a4c)](function(_0x1aa849){var _0x11fa2d={_0x46cd40:0x11a},_0x1c1faa=_0x3033ce;if(!_0x1aa849['ok']||!_0x1aa849[_0x1c1faa(0x12e)])throw new Error(_0x1d8c7a[_0x1c1faa(0x151)](_0x1d8c7a[_0x1c1faa(_0x464770._0x3a5084)],_0x1aa849[_0x1c1faa(0x188)]));var _0x7cb1f7=_0x1aa849[_0x1c1faa(0x12e)][_0x1c1faa(0xfb)](),_0x42c3f6=new TextDecoder(),_0x1ecee2='';return function _0x56dec8(){var _0x363de3=_0x1c1faa;return _0x7cb1f7[_0x363de3(0x13b)]()['then'](function(_0x12a18e){var _0x449224={_0x374e66:0x195,_0x57f876:0x18e,_0x5700d0:0x154},_0x21ca48=_0x363de3,_0x276f71={'cZmOK':function(_0x58d237,_0x38046f){return _0x58d237===_0x38046f;},'NCsda':_0x21ca48(0x12d)};if(!_0x12a18e[_0x21ca48(_0x11fa2d._0x46cd40)]){var _0x5cd811=(_0x1ecee2+=_0x42c3f6[_0x21ca48(0x16c)](_0x12a18e['value'],{'stream':!(0x3fd+-0xe35+-0x51c*-0x2)}))[_0x21ca48(0xf4)]('\x0a');return _0x1ecee2=_0x5cd811[_0x21ca48(0x18f)](),_0x5cd811['forEach'](function(_0x120143){var _0x1b7590=_0x21ca48;if(_0x120143[_0x1b7590(_0x449224._0x374e66)]()){var _0x413776;try{_0x276f71[_0x1b7590(0xee)]('lWVDo',_0x1b7590(0x150))?_0x21b1f6['abort']():_0x413776=JSON[_0x1b7590(0x13a)](_0x120143);}catch(_0x25ce0){return;}if(_0x413776[_0x1b7590(0x18e)])throw new Error(_0x413776[_0x1b7590(_0x449224._0x57f876)]);if('number'==typeof _0x413776[_0x1b7590(0x175)]&&_0x276f71['NCsda']==typeof _0x413776['total']){var _0x482569={'completedBytes':_0x413776['completed'],'totalBytes':_0x413776['total']};_0x2acdc7[_0x1b7590(_0x449224._0x5700d0)]({'progress':_0x482569}),_0x53a87b&&_0x53a87b(_0x482569);}}}),_0x56dec8();}});}();})[_0x3033ce(0xe7)](function(){var _0x103579=_0x3033ce;return _0x2acdc7[_0x103579(0x154)]({'status':_0x103579(0x118),'progress':null}),_0x2acdc7['testConnec'+_0x103579(_0x437001._0x56c0f4)](_0x520d3a);})[_0x3033ce(0xe7)](function(){var _0x2aa934=_0x3033ce;_0x2acdc7['setState']({'status':_0x2aa934(_0x2401c3._0x18cc63),'modelInstalled':!(0x3*-0x2a1+-0x1*0x479+0xc5c),'model':_0x520d3a});})[_0x3033ce(_0x7f8b99._0x17a2d7)](function(_0x507ba8){var _0x476ab6=_0x3033ce;throw _0x2acdc7['setState']({'status':_0x4d36e1['AzLdI'],'errorMessage':_0x476ab6(0x193)+_0x476ab6(_0x15955d._0x5896ce)+_0x476ab6(_0x15955d._0x1db139)+'.'}),_0x507ba8;});},_0x38ded5[_0x36e2ad(0xf8)]['generate']=function(_0x40b1a1,_0x4ed94d){var _0x21c020={_0x4a0d83:0x107},_0x13af24={_0x5e1198:0x15f},_0x463f66=_0x36e2ad,_0x2e65cc={'mdinP':function(_0x361960,_0x190cb3){var _0x513c4b=_0x51e7;return _0x1d8c7a[_0x513c4b(_0x2850d3._0x4e8252)](_0x361960,_0x190cb3);},'bglAZ':function(_0xd77702,_0x55242a){var _0x41d268=_0x51e7;return _0x1d8c7a[_0x41d268(_0x13af24._0x5e1198)](_0xd77702,_0x55242a);}},_0x4bb0a9=_0x4ed94d||{},_0x252f4f=_0x4bb0a9[_0x463f66(_0x166811._0x1a94d7)]||this['state'][_0x463f66(0x184)],_0x5af51d=_0x4bb0a9[_0x463f66(0x178)]||-0x4*0x6878+0x71ad*-0x1+0x15*0x2479,_0x1fd9b6=new AbortController(),_0x202117=setTimeout(function(){var _0x40cbe4=_0x463f66;_0x1fd9b6[_0x40cbe4(_0x4d0d39._0x5e9e0f)]();},_0x5af51d);return fetch(_0x1d8c7a[_0x463f66(0x15d)](this[_0x463f66(0x156)+'rl'](),_0x1d8c7a[_0x463f66(0x11e)]),{'method':'POST','headers':{'Content-Type':_0x463f66(_0x166811._0x4dde9b)+_0x463f66(0x125)},'body':JSON[_0x463f66(_0x166811._0x5237ac)]({'model':_0x252f4f,'prompt':_0x40b1a1,'format':_0x4bb0a9['format']||_0x1d8c7a[_0x463f66(0x162)],'stream':!(0x1f9c+0xd*0x100+-0x259*0x13),'options':{'temperature':_0x1d8c7a[_0x463f66(0x14b)](null,_0x4bb0a9[_0x463f66(0x15a)+'e'])?_0x4bb0a9['temperatur'+'e']:-0x2491+-0x3*0x938+0x1*0x4039+0.2}}),'signal':_0x1fd9b6[_0x463f66(0x189)]})['then'](function(_0x24d7bf){var _0x46de52={_0x3e8cdf:0x122,_0x5a9397:0x18e,_0x33c0b3:0x17b},_0x5ad0d2=_0x463f66,_0x5034e1={'bwHnT':function(_0x45e646,_0x4978d1){return _0x2e65cc['mdinP'](_0x45e646,_0x4978d1);}};return _0x2e65cc['bglAZ'](clearTimeout,_0x202117),_0x24d7bf['ok']?_0x24d7bf[_0x5ad0d2(_0x21c020._0x4a0d83)]():_0x24d7bf[_0x5ad0d2(0x16d)]()['then'](function(_0xa90905){var _0x23d996=_0x5ad0d2,_0x145cbc=_0x5034e1['bwHnT'](_0x23d996(_0x46de52._0x3e8cdf)+'p-',_0x24d7bf['status']);try{var _0x56bdcc=JSON['parse'](_0xa90905);_0x56bdcc&&_0x56bdcc[_0x23d996(0x18e)]&&(_0x145cbc+=':\x20'+_0x56bdcc[_0x23d996(_0x46de52._0x5a9397)]);}catch(_0x15b049){_0xa90905&&(_0x145cbc+=':\x20'+_0xa90905[_0x23d996(_0x46de52._0x33c0b3)](0x1e4b+-0x1476+-0x3*0x347,0x232d+0x181d+0x2ce*-0x15));}throw new Error(_0x145cbc);});})[_0x463f66(_0x166811._0xfad1a5)](function(_0x4c2d56){var _0xc6e0c0=_0x463f66;return _0x4c2d56&&_0xc6e0c0(_0x381c28._0x3b90f2)==typeof _0x4c2d56[_0xc6e0c0(_0x381c28._0x1a2c69)]?_0x4c2d56['response']:'';})[_0x463f66(_0x166811._0x1b2fa1)](function(_0x46e3b4){throw clearTimeout(_0x202117),_0x46e3b4;});},_0x38ded5[_0x36e2ad(0xf8)][_0x36e2ad(0x124)+'tion']=function(_0x12e075){var _0x546dbd={_0x4cf41e:0x146,_0xbc4fc2:0x13a,_0x2ecabb:0xe4},_0x292322=_0x36e2ad,_0x5de1cc={'RpibO':function(_0x416106,_0x53f3ba){var _0x132cdf=_0x51e7;return _0x1d8c7a[_0x132cdf(0x12b)](_0x416106,_0x53f3ba);},'yAQvk':function(_0x2f5a6b,_0x4d9298){return _0x2f5a6b===_0x4d9298;},'yplGb':'IjQFQ'};return this[_0x292322(_0x41b5b9._0x59a5dc)]('Reply\x20with'+_0x292322(_0x41b5b9._0x3afac3)+'k\x22:true}',{'model':_0x12e075||this[_0x292322(0x13f)][_0x292322(_0x41b5b9._0x69de2b)],'timeoutMs':0x3a98,'temperature':0x0})[_0x292322(0xe7)](function(_0x3c088e){var _0x5664d3=_0x292322,_0x24aaf1={'SxNiK':function(_0x1591fd,_0x402da4){var _0x1a17a3=_0x51e7;return _0x5de1cc[_0x1a17a3(0x17a)](_0x1591fd,_0x402da4);}};if(_0x5de1cc[_0x5664d3(0x170)](_0x5de1cc[_0x5664d3(0x10e)],_0x5664d3(_0x546dbd._0x4cf41e)))try{var _0x32f608=JSON[_0x5664d3(0x13a)](_0x3c088e);return _0x32f608&&!(-0xd6f+-0x118*0xb+0x1977)===_0x32f608['ok'];}catch(_0x42d587){return _0x3c088e[_0x5664d3(0x17e)]>-0x250f+-0xe83+0x3392*0x1;}else try{var _0x3731ae=_0x5910ce[_0x5664d3(_0x546dbd._0xbc4fc2)](_0x6438d7);return _0x3731ae&&!(-0x1b5*0x4+-0x2ab*0xa+-0x10c1*-0x2)===_0x3731ae['ok'];}catch(_0x49e932){return _0x24aaf1[_0x5664d3(_0x546dbd._0x2ecabb)](_0x4286e3[_0x5664d3(0x17e)],-0x3*0x9e6+0x5f6+0x17bc);}});},_0x38ded5['prototype'][_0x36e2ad(_0x1b5271._0x57c9c7)+_0x36e2ad(_0x1b5271._0x35b6bc)]=function(){var _0x20709e=_0x36e2ad;window['__sfxServi'+_0x20709e(_0x1ab9dd._0x1c92b8)]&&_0x20709e(_0x1ab9dd._0x24dedf)==typeof window[_0x20709e(_0x1ab9dd._0x517981)+'ces']['openExtern'+'al']?window[_0x20709e(_0x1ab9dd._0x517981)+_0x20709e(0x106)][_0x20709e(0x10a)+'al'](_0x20709e(0x12f)+_0x20709e(0x11d)+'ownload'):window['open']('https://ol'+_0x20709e(0x11d)+_0x20709e(0x105),'_blank',_0x20709e(0x155)+_0x20709e(0x11f));},_0x38ded5['prototype'][_0x36e2ad(0x14a)]=function(){var _0x1f1b95=_0x36e2ad;return this[_0x1f1b95(_0xb26f2a._0x5d1a65)];},window[_0x36e2ad(0x104)+_0x36e2ad(_0x1b5271._0x3136ad)]=new _0x38ded5();}()));function _0x51e7(_0x5aece2,_0x4bafed){_0x5aece2=_0x5aece2-(0x531*0x6+-0xa8c*0x1+-0xbb*0x1b);var _0x27e1b7=_0x40c0();var _0x4b02a3=_0x27e1b7[_0x5aece2];if(_0x51e7['LXtOuH']===undefined){var _0x58de7e=function(_0x53efcd){var _0x467a63='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var _0x4eb2e7='',_0x39d514='';for(var _0x165e1c=-0x26*-0x25+0x1ec0+-0x243e*0x1,_0x16870d,_0x25df1f,_0x2f2286=0x266d+-0x7f*0x17+-0x1b04;_0x25df1f=_0x53efcd['charAt'](_0x2f2286++);~_0x25df1f&&(_0x16870d=_0x165e1c%(0x1*0x8d+-0x9+0x40*-0x2)?_0x16870d*(-0x253a+-0x17d9+0x3d53)+_0x25df1f:_0x25df1f,_0x165e1c++%(-0x3*0x278+0x10bf+0xb*-0xd9))?_0x4eb2e7+=String['fromCharCode'](-0x8bf+-0x13f9+-0x1*-0x1db7&_0x16870d>>(-(0x1245*-0x1+0x8*0x4a2+-0x12c9)*_0x165e1c&-0x3a+-0xc*-0x1b8+-0x1460)):0x2593*0x1+0x89b*0x4+-0x47ff){_0x25df1f=_0x467a63['indexOf'](_0x25df1f);}for(var _0x1dd216=0x23b6+0x1*0x8e1+-0x2c97,_0x5c2a79=_0x4eb2e7['length'];_0x1dd216<_0x5c2a79;_0x1dd216++){_0x39d514+='%'+('00'+_0x4eb2e7['charCodeAt'](_0x1dd216)['toString'](-0x9*0x3fb+-0x202d+0x4410))['slice'](-(-0xb*-0x135+0x226d+-0x25*0x14a));}return decodeURIComponent(_0x39d514);};_0x51e7['HIVIOx']=_0x58de7e,_0x51e7['LbHlHQ']={},_0x51e7['LXtOuH']=!![];}var _0xac5f8f=_0x27e1b7[-0x7*-0x4b7+-0x1a19+-0x68*0x11],_0xa81d78=_0x5aece2+_0xac5f8f,_0x50d822=_0x51e7['LbHlHQ'][_0xa81d78];return!_0x50d822?(_0x4b02a3=_0x51e7['HIVIOx'](_0x4b02a3),_0x51e7['LbHlHQ'][_0xa81d78]=_0x4b02a3):_0x4b02a3=_0x50d822,_0x4b02a3;}function _0x40c0(){var _0x11eebb=['zxnZ','BgrPsKu','EufrDMS','yw5Hz2vY','ChvSBc1ODhrWlq','CMvHzhK','CMvZB2X2zq','y29TCgXLDgvK','ig9UBhK6ihSIBW','D1fisvC','DgLTzw91De1Z','zw1PDa','uNbPyK8','C2XPy2u','zMPXu3C','t2XSyw1HihnLCG','BgvUz3rO','z2v0sxrLBq','BMDnB2rLBa','y2vWx25Vzgu','sKLZDLO','mZvrzxPrr2O','Bw9KzwW','zY1TB2rLBa','B01mzg8','otC3ndaZwKTgCwj6','C3rHDhvZ','C2LNBMfS','mtm2nZa5m3LhBwzzDG','Cg9UzgLUzY4','BM9Kzs11BMf2yq','CMvZCg9UC2u','zxjYB3i','Cg9W','C2vYDMvYlxn0yq','ChvSBe1VzgvS','C3vIC2nYAwjL','q291BgrU4OczDcbK','C2v0t2XSyw1Hvq','DhjPBq','u2zMrhe','zMv0y2HxAxrOva','C3rHCNrPBMCTCW','mJuZndyWyNHgENvk','igLZBUkaMxqGCMvZ','q0j6z3a','yxbWBgLJyxrPBW','ywrK','CMvQzwn0','otbvwgjMv3a','AwDUB3jL','u3HoAuS','y2HLy2TPBMC','qxfIyxe','DgHLBG','t0XzEvK','DMvYlG','ue9tva','Aw5ZDgfSBgvKia','zsbbssbTB2rLBa','uxfrsgm','y1PTt0S','z2vUzxjHDgu','Dg9mB3DLCKnHCW','ntK0mdu2yufdvfbQ','rgXWqwW','ywrqywDL','C3bSAxq','BgvK','DfvssvO','zwrnB2rLBhm','ChjVDg90ExbL','B3bLBKrVD25SBW','ywXOB3n0oJeXna','z2v0uMvHzgvY','yxrL','l2fWAs90ywDZ','C2v0DgLUz3m','BgXHBweZlJi','zMLUze1HDgnOAq','zxj2zxi','DgfIBgvwAwfoBW','C05vy0C','x19SB2nHBefjtq','B3DUBg9Hza','y2vZ','ANnVBG','C3rYAw5NAwz5','DLbzvKW','B3bLBKv4DgvYBG','CMvXDwLYzq','zgvSzxrL','t2XSyw1HigLZia','ExbSr2i','CurRr1G','vNj1wKK','l2fWAs9Nzw5LCG','BMfTzq','AgfZtw9KzwW','C3rHCNqGDgHLia','AxjLza','yxnZAwDU','C2nQy2K','DgvZDgLUzW','seXwC3K','zg9Uzq','ugTXvuq','q291BgqGBM90ia','BgfTys5JB20Vza','BvPksxO','B3jLzMvYCMvY','EvbewfG','AwXHyMXL','B2XSyw1HlwH0Da','sLLMr2G','DgvZDenVBM5LyW','BI9QC29U','DgLVBG','l2fWAs92zxjZAq','t0LPDgS','CNvUBMLUzW','Ahr0CdOVl2XVyW','r1vrEeO','Bw9KzwXZ','BNvTyMvY','yM9KEq','Ahr0Chm6lY9VBa','ndq3ntK1weLHs1vf','y2f0y2G','C2vYDMvYlw5VDa','z2v0sw5ZDgfSBa','B2XSyw1HvxjS','AvPVtNi','wMHHzMC','mteXnZaYrvjoEMLo','zxHLyW','C3rYAw5N','CgfYC2u','CMvHza','r3HeA3m','yNv0ihrOzsbSBW','zM9YrwfJAa','C3rHDgu','swPOB1m','Aw1LB3v0','uez6DxG','zxjZAw9U','zgv0zwn0','rgnpuxG','swPrrLe','C3bHD24','y2HPBgrFChjVyW','qKDwCva','z2v0u3rHDgu','BK9Rq0i','BM90lwLUC3rHBa','B0DQtNy','thbyyNa','EffhBNK','B292qwm','Au5PB2K','BNrRC2W','C2vYDMu','C2v0u3rHDgu','BM9VCgvUzxiSBG','z2v0t2XSyw1Hvq','zLvosNu','DMvYC2LVBG','ywjVCNq','DgvTCgvYyxr1CG','C2z4tg9JywXbAq','mJm3mdu2sujprvvJ','rwrPELe','B3DUBg9Hzcb0Aa','B09JwMq','y2HLy2Ttzxj2zq','u2v0DgLUz3m','A1zIDKW','x19ZzNHtzxj2Aq','zMLUywXSEq','zNvUy3rPB24','Dg90ywW','lxj1BM5PBMC','BKTZrKO','BgLZDgvUzxjZ','C2v0tw9KzwW','swLvD3C','zgvJB2rL','Dgv4Da'];_0x40c0=function(){return _0x11eebb;};return _0x40c0();}
+/*
+  SFX Composer — Local AI Manager.
+
+  This is the single place that talks to Ollama. Nothing else in the panel
+  should call fetch('http://localhost:11434/...') directly — ai-assistant.js
+  routes its recommendation calls through window.__localAIManager.generate(),
+  and local-ai-setup.js drives the whole install/start/pull flow through the
+  same object. One integration, reused everywhere (per the spec's "do not
+  duplicate Ollama integrations").
+
+  Everything here is local-only:
+    - No cloud AI API is ever called.
+    - Only text (prompts, model names, status) crosses the wire to
+      http://localhost:11434 — never project data, never audio/video files.
+    - The only "install" this file performs itself is starting an *already
+      installed* ollama executable (via Node's child_process, since this is
+      a CEP panel with Node integration enabled) or pulling a model through
+      Ollama's own official local API. It never downloads or runs an
+      installer binary — see local-ai-setup.js for why.
+*/
+(function () {
+  'use strict';
+
+  var OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download';
+  var DEFAULT_OLLAMA_URL = 'http://localhost:11434';
+  var DEFAULT_OLLAMA_MODEL = 'llama3.2';
+  var SETTINGS_KEY = 'sfxLocalAiSettings';
+  var HEALTH_TIMEOUT_MS = 3000;
+  var SERVER_START_TIMEOUT_MS = 12000;
+
+  function loadSettings() {
+    var defaults = { ollamaUrl: DEFAULT_OLLAMA_URL, model: DEFAULT_OLLAMA_MODEL };
+    try {
+      var raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return defaults;
+      return Object.assign({}, defaults, JSON.parse(raw));
+    } catch (e) {
+      return defaults;
+    }
+  }
+
+  function saveSettings(settings) {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {
+      /* best effort */
+    }
+  }
+
+  /*
+   * Node is available in this panel (manifest enables --enable-nodejs and
+   * --mixed-context) but is looked up defensively — a CEP host or user
+   * environment without it should degrade to "detection via HTTP only"
+   * rather than throw.
+   */
+  function getNodeRequire() {
+    try {
+      if (window.cep_node && typeof window.cep_node.require === 'function') {
+        return window.cep_node.require;
+      }
+      if (typeof window.require === 'function') {
+        return window.require;
+      }
+    } catch (e) {
+      /* fall through */
+    }
+    return null;
+  }
+
+  function LocalAIManager() {
+    this.settings = loadSettings();
+    this.listeners = new Set();
+    this.state = {
+      status: 'checking', // checking | not-installed | starting-server | downloading-model | testing | ready | error
+      ollamaInstalled: false,
+      serverRunning: false,
+      version: '',
+      model: this.settings.model,
+      modelInstalled: false,
+      progress: null, // {completedBytes, totalBytes} while downloading-model
+      errorMessage: ''
+    };
+  }
+
+  LocalAIManager.prototype.subscribe = function (fn) {
+    this.listeners.add(fn);
+    fn(this.state);
+    var self = this;
+    return function () {
+      self.listeners.delete(fn);
+    };
+  };
+
+  LocalAIManager.prototype.emit = function () {
+    var self = this;
+    this.listeners.forEach(function (fn) {
+      try {
+        fn(self.state);
+      } catch (e) {
+        /* a bad listener should never break the manager */
+      }
+    });
+  };
+
+  LocalAIManager.prototype.setState = function (patch) {
+    this.state = Object.assign({}, this.state, patch);
+    this.emit();
+  };
+
+  LocalAIManager.prototype.getOllamaUrl = function () {
+    return this.settings.ollamaUrl || DEFAULT_OLLAMA_URL;
+  };
+
+  LocalAIManager.prototype.setModel = function (model) {
+    this.settings.model = model;
+    saveSettings(this.settings);
+    this.setState({ model: model, modelInstalled: false });
+  };
+
+  LocalAIManager.prototype.setOllamaUrl = function (url) {
+    this.settings.ollamaUrl = url;
+    saveSettings(this.settings);
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Detection
+   * ------------------------------------------------------------------ */
+
+  LocalAIManager.prototype.fetchWithTimeout = function (path, options, timeoutMs) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, timeoutMs || HEALTH_TIMEOUT_MS);
+    var opts = Object.assign({}, options, { signal: controller.signal });
+    return fetch(this.getOllamaUrl() + path, opts).finally(function () {
+      clearTimeout(timer);
+    });
+  };
+
+  /** Passive, read-only: never installs or starts anything. */
+  LocalAIManager.prototype.checkServer = function () {
+    var self = this;
+    return this.fetchWithTimeout('/api/version', {}, HEALTH_TIMEOUT_MS)
+      .then(function (res) {
+        if (!res.ok) return { running: false, version: '' };
+        return res.json().then(function (data) {
+          return { running: true, version: (data && data.version) || '' };
+        });
+      })
+      .catch(function () {
+        return { running: false, version: '' };
+      });
+  };
+
+  LocalAIManager.prototype.checkExecutableViaNode = function () {
+    var req = getNodeRequire();
+    if (!req) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      try {
+        var child_process = req('child_process');
+        child_process.exec('ollama --version', { timeout: 5000 }, function (err) {
+          resolve(!err);
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  };
+
+  LocalAIManager.prototype.getInstalledModels = function () {
+    return this.fetchWithTimeout('/api/tags', {}, HEALTH_TIMEOUT_MS)
+      .then(function (res) {
+        if (!res.ok) return [];
+        return res.json();
+      })
+      .then(function (data) {
+        return (data && data.models) || [];
+      })
+      .catch(function () {
+        return [];
+      });
+  };
+
+  LocalAIManager.prototype.findMatchingModel = function (modelName) {
+    var target = String(modelName || '').toLowerCase().trim();
+    var targetBase = target.split(':')[0];
+    return this.getInstalledModels().then(function (models) {
+      // 1. Exact match
+      for (var i = 0; i < models.length; i++) {
+        var name = String((models[i] && models[i].name) || '').toLowerCase();
+        if (name === target) return models[i].name;
+      }
+      // 2. Base name match (e.g. "llama3.2" matches "llama3.2:latest")
+      for (var j = 0; j < models.length; j++) {
+        var n = String((models[j] && models[j].name) || '').toLowerCase();
+        if (n.split(':')[0] === targetBase) return models[j].name;
+      }
+      // 3. Fallback to first available model if any exists
+      if (models.length > 0 && models[0].name) {
+        return models[0].name;
+      }
+      return null;
+    });
+  };
+
+  LocalAIManager.prototype.hasModel = function (modelName) {
+    return this.findMatchingModel(modelName).then(function (matched) {
+      return !!matched;
+    });
+  };
+
+  /**
+   * Full, passive detection pass. Never downloads, installs, or starts
+   * anything — safe to call on every panel open.
+   */
+  LocalAIManager.prototype.detect = function () {
+    var self = this;
+    this.setState({ status: 'checking', errorMessage: '' });
+
+    return this.checkServer().then(function (serverInfo) {
+      if (serverInfo.running) {
+        return self.findMatchingModel(self.state.model).then(function (matchedModel) {
+          var hasModel = !!matchedModel;
+          var resolvedModel = matchedModel || self.state.model;
+          self.setState({
+            ollamaInstalled: true,
+            serverRunning: true,
+            version: serverInfo.version,
+            model: resolvedModel,
+            modelInstalled: hasModel
+          });
+          if (hasModel) {
+            self.setState({ status: 'ready' });
+          } else {
+            self.setState({ status: 'model-required' });
+          }
+          return self.state;
+        });
+      }
+
+      // Server isn't responding — find out whether that's because Ollama
+      // isn't installed at all, or just isn't running yet.
+      return self.checkExecutableViaNode().then(function (installed) {
+        self.setState({
+          ollamaInstalled: installed,
+          serverRunning: false,
+          status: installed ? 'server-not-running' : 'not-installed'
+        });
+        return self.state;
+      });
+    });
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Starting the server (only ever starts an already-installed exe)
+   * ------------------------------------------------------------------ */
+
+  LocalAIManager.prototype.startServer = function () {
+    var self = this;
+    var req = getNodeRequire();
+    if (!req) {
+      return Promise.reject(new Error('node-unavailable'));
+    }
+
+    this.setState({ status: 'starting-server', errorMessage: '' });
+
+    try {
+      var child_process = req('child_process');
+      var child = child_process.spawn('ollama', ['serve'], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true
+      });
+      child.unref();
+    } catch (e) {
+      this.setState({ status: 'error', errorMessage: 'Could not start the Ollama server.' });
+      return Promise.reject(e);
+    }
+
+    // Poll the health endpoint rather than assuming the process started
+    // cleanly — spawn() succeeding only means the OS accepted the request.
+    var waited = 0;
+    var stepMs = 500;
+    return new Promise(function (resolve, reject) {
+      (function poll() {
+        self.checkServer().then(function (info) {
+          if (info.running) {
+            self.setState({ serverRunning: true, ollamaInstalled: true, version: info.version });
+            resolve(info);
+            return;
+          }
+          waited += stepMs;
+          if (waited >= SERVER_START_TIMEOUT_MS) {
+            self.setState({
+              status: 'error',
+              errorMessage: 'Ollama is installed but the local server isn\u2019t responding.'
+            });
+            reject(new Error('server-start-timeout'));
+            return;
+          }
+          setTimeout(poll, stepMs);
+        });
+      })();
+    });
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Model pulling — real progress, not faked
+   * ------------------------------------------------------------------ */
+
+  LocalAIManager.prototype.pullModel = function (modelName, onProgress) {
+    var self = this;
+    this.setState({ status: 'downloading-model', errorMessage: '', progress: null });
+
+    return fetch(this.getOllamaUrl() + '/api/pull', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: modelName, stream: true })
+    }).then(function (res) {
+      if (!res.ok || !res.body) {
+        throw new Error('pull-http-' + res.status);
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = '';
+
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) return;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          var lines = buffer.split('\n');
+          buffer = lines.pop(); // last line may be incomplete
+          lines.forEach(function (line) {
+            if (!line.trim()) return;
+            var event;
+            try {
+              event = JSON.parse(line);
+            } catch (e) {
+              return;
+            }
+            if (event.error) {
+              throw new Error(event.error);
+            }
+            if (typeof event.completed === 'number' && typeof event.total === 'number') {
+              var progress = { completedBytes: event.completed, totalBytes: event.total };
+              self.setState({ progress: progress });
+              if (onProgress) onProgress(progress);
+            }
+          });
+          return pump();
+        });
+      }
+
+      return pump();
+    }).then(function () {
+      self.setState({ status: 'testing', progress: null });
+      return self.testConnection(modelName);
+    }).then(function () {
+      self.setState({ status: 'ready', modelInstalled: true, model: modelName });
+    }).catch(function (err) {
+      self.setState({
+        status: 'error',
+        errorMessage: 'Couldn\u2019t download the AI model.'
+      });
+      throw err;
+    });
+  };
+
+  /* ------------------------------------------------------------------ *
+   * Generate — the one call every feature (SFX Assistant, etc.) uses
+   * ------------------------------------------------------------------ */
+
+  LocalAIManager.prototype.generate = function (prompt, options) {
+    var opts = options || {};
+    var model = opts.model || this.state.model;
+    var timeoutMs = opts.timeoutMs || 60000;
+    var controller = new AbortController();
+    var timer = setTimeout(function () {
+      controller.abort();
+    }, timeoutMs);
+
+    return fetch(this.getOllamaUrl() + '/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: model,
+        prompt: prompt,
+        format: opts.format || 'json',
+        stream: false,
+        options: { temperature: opts.temperature != null ? opts.temperature : 0.2 }
+      }),
+      signal: controller.signal
+    })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) {
+          return res.text().then(function (text) {
+            var msg = 'ollama-http-' + res.status;
+            try {
+              var parsed = JSON.parse(text);
+              if (parsed && parsed.error) msg += ': ' + parsed.error;
+            } catch (e) {
+              if (text) msg += ': ' + text.slice(0, 100);
+            }
+            throw new Error(msg);
+          });
+        }
+        return res.json();
+      })
+      .then(function (data) {
+        return data && typeof data.response === 'string' ? data.response : '';
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        throw err;
+      });
+  };
+
+  LocalAIManager.prototype.testConnection = function (modelName) {
+    return this.generate('Reply with only: {"ok":true}', {
+      model: modelName || this.state.model,
+      timeoutMs: 15000,
+      temperature: 0
+    }).then(function (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        return parsed && parsed.ok === true;
+      } catch (e) {
+        // Some small models won't hit the exact shape — a non-throwing
+        // response is still evidence the round trip works.
+        return raw.length > 0;
+      }
+    });
+  };
+
+  LocalAIManager.prototype.openDownloadPage = function () {
+    if (window.__sfxServices && typeof window.__sfxServices.openExternal === 'function') {
+      window.__sfxServices.openExternal(OLLAMA_DOWNLOAD_URL);
+      return;
+    }
+    // Fallback if services aren't ready yet for some reason.
+    window.open(OLLAMA_DOWNLOAD_URL, '_blank', 'noopener,noreferrer');
+  };
+
+  LocalAIManager.prototype.getState = function () {
+    return this.state;
+  };
+
+  window.__localAIManager = new LocalAIManager();
+})();
