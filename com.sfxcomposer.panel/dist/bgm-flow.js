@@ -4,26 +4,97 @@
   if (typeof window === 'undefined' || !window.__sfxBgmFlow) return;
   var bgm = window.__sfxBgmFlow;
   var origOpen = bgm.open;
+  var origSetOpen = bgm.setOpen;
+  var origDetect = bgm.detectClip;
   var origApply = bgm.applyPreset;
   var lastSelectedClips = [];
+  var inflightDetect = null;
+
+  function syncApplyButtonState(clips) {
+    var hasClips = Array.isArray(clips) && clips.length > 0;
+    try {
+      var btns = document.querySelectorAll('.sfx-bgm__apply-btn, [data-sfx-bgm-apply]');
+      for (var i = 0; i < btns.length; i += 1) {
+        btns[i].disabled = !hasClips;
+      }
+    } catch (e) {}
+  }
+
+  bgm.detectClip = function () {
+    if (inflightDetect) return inflightDetect;
+
+    var services = window.__sfxServices;
+    var hasBridge = !!(services && services.bridge && typeof services.bridge.invoke === 'function');
+
+    // Ensure original CEP evalScript path uses the shared bridge when available
+    var runPromise;
+    if (hasBridge && typeof window.__adobe_cep__ === 'undefined' && typeof origDetect === 'function') {
+      // Bridge-only environment (no raw __adobe_cep__): query timeline.selection via bridge
+      runPromise = services.bridge.invoke('timeline.selection', {});
+    } else if (typeof origDetect === 'function') {
+      // Run origDetect while deduplicating concurrent calls and racing a safety timeout
+      runPromise = Promise.race([
+        Promise.resolve(origDetect.apply(bgm, arguments)),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('Timeline detection timed out.')); }, 6000);
+        })
+      ]);
+    } else if (hasBridge) {
+      runPromise = services.bridge.invoke('timeline.selection', {});
+    } else {
+      return Promise.resolve({ present: false, clips: [], count: 0 });
+    }
+
+    inflightDetect = Promise.resolve(runPromise)
+      .then(function (res) {
+        inflightDetect = null;
+        var st = typeof bgm.getState === 'function' ? bgm.getState() : null;
+        var clips = (res && Array.isArray(res.clips) && res.clips.length > 0)
+          ? res.clips
+          : (st && Array.isArray(st.timelineClips) ? st.timelineClips : []);
+        lastSelectedClips = clips.slice();
+        syncApplyButtonState(lastSelectedClips);
+        return res || { present: true, clips: lastSelectedClips, count: lastSelectedClips.length };
+      })
+      .catch(function (err) {
+        inflightDetect = null;
+        var st = typeof bgm.getState === 'function' ? bgm.getState() : null;
+        if (st) {
+          st.timelineLoading = false;
+          if (!st.timelineError) {
+            st.timelineError = (err && err.message) ? err.message : 'Could not detect timeline audio clip.';
+          }
+        }
+        lastSelectedClips = [];
+        syncApplyButtonState([]);
+        return { present: false, clips: [], count: 0, error: err && err.message ? err.message : 'Detection failed' };
+      });
+
+    return inflightDetect;
+  };
 
   bgm.open = function () {
     var res = typeof origOpen === 'function' ? origOpen.apply(bgm, arguments) : undefined;
-    // Automatically detect selected timeline music clips when opening BGM Flow
-    try {
-      if (typeof bgm.detectClip === 'function') bgm.detectClip();
-      var services = window.__sfxServices;
-      if (services && services.bridge && typeof services.bridge.invoke === 'function') {
-        services.bridge.invoke('timeline.selection', {}).then(function (sel) {
-          if (sel && Array.isArray(sel.clips) && sel.clips.length > 0) {
-            lastSelectedClips = sel.clips.slice();
-            var applyBtn = document.querySelector('.sfx-bgm__apply-btn, [data-sfx-bgm-apply]');
-            if (applyBtn) applyBtn.disabled = false;
-          }
-        }).catch(function () {});
-      }
-    } catch (e) {}
+    try { bgm.detectClip(); } catch (e) {}
     return res;
+  };
+
+  bgm.setOpen = function (open) {
+    var res = typeof origSetOpen === 'function' ? origSetOpen.apply(bgm, arguments) : undefined;
+    if (open) {
+      try { bgm.detectClip(); } catch (e) {}
+    }
+    return res;
+  };
+
+  bgm.applyPreset = function () {
+    var args = arguments;
+    return bgm.detectClip().then(function () {
+      if (typeof origApply === 'function') {
+        return origApply.apply(bgm, args);
+      }
+      return { ok: false, message: 'Apply handler unavailable.' };
+    });
   };
 
   bgm.applyTransitionPreset = function (presetId, durationSeconds) {
@@ -31,12 +102,30 @@
     if (!services || !services.bridge || typeof services.bridge.invoke !== 'function') {
       return Promise.reject(new Error('Host bridge unavailable for music transitions.'));
     }
-    return services.bridge.invoke('bgm.applyTransition', {
-      presetId: presetId || 'smooth-crossfade',
-      durationSeconds: Number(durationSeconds) || 2.0,
-      clips: lastSelectedClips
+    return bgm.detectClip().then(function () {
+      return services.bridge.invoke('bgm.applyTransition', {
+        presetId: presetId || 'smooth-crossfade',
+        durationSeconds: Number(durationSeconds) || 2.0,
+        clips: lastSelectedClips
+      });
     });
   };
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__sfxBgmFlowSyncBound) {
+    window.__sfxBgmFlowSyncBound = true;
+    var syncIfOpen = function () {
+      if (typeof bgm.isOpen === 'function' && bgm.isOpen()) {
+        bgm.detectClip();
+      }
+    };
+    window.addEventListener('sfx-timeline-selection-changed', syncIfOpen);
+    window.addEventListener('focus', syncIfOpen);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncIfOpen();
+      });
+    }
+  }
 
   bgm.getPreservedSelection = function () {
     return lastSelectedClips.slice();
@@ -297,5 +386,19 @@
         bgm.applyEndingPreset().catch(function () {});
       }
     }, true);
+  }
+})();
+
+;(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.__sfxAuth || typeof window.__sfxAuth.registerModule !== 'function') return;
+  window.__sfxAuth.registerModule('bgm-flow');
+  if (window.__sfxBgmFlow && typeof window.__sfxBgmFlow.setOpen === 'function' && !window.__sfxBgmFlowAuthWrapped) {
+    window.__sfxBgmFlowAuthWrapped = true;
+    var origSetOpen = window.__sfxBgmFlow.setOpen.bind(window.__sfxBgmFlow);
+    window.__sfxBgmFlow.setOpen = function (open) {
+      if (open && window.__sfxAuth) window.__sfxAuth.registerModule('bgm-flow');
+      return origSetOpen(open);
+    };
   }
 })();

@@ -2214,3 +2214,9 @@
     }
   }
 })();
+
+;(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.__sfxAuth || typeof window.__sfxAuth.registerModule !== 'function') return;
+  window.__sfxAuth.registerModule('ai-sfx');
+})();

@@ -15,7 +15,7 @@
     RELEASES_URL: 'https://github.com/visualsadusk-source/Sfx-composer-updt/releases',
     MANIFEST_URL: 'https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/version.json',
     WEBSITE_DOWNLOAD_URL: 'https://sfxcomposer.in/downloads/auto.html',
-    FALLBACK_VERSION: '2.2.2',
+    FALLBACK_VERSION: '2.2.3',
     CHECK_INTERVAL_MS: 4 * 60 * 60 * 1000,   // 4 hours
     REMIND_LATER_MS: 24 * 60 * 60 * 1000,    // 24 hours
     CACHE_TTL_MS: 15 * 60 * 1000,            // 15 minutes cache window for auto checks

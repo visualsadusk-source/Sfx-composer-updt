@@ -2,7 +2,7 @@
  * SFX Box host runtime — generated file, do not edit.
  *
  * Built from src/host/ by scripts/build-host.mjs.
- * Version 2.2.1
+ * Version 2.2.3
  * Sources: 00-prelude.jsx, 10-json.jsx, 20-premiere.jsx, 30-aftereffects.jsx, 40-dispatch.jsx
  */
 
@@ -39,7 +39,7 @@ var SFXBox = (function (existing) {
   var ns = existing || {};
 
   /** Version of the host bundle; replaced at build time from package.json. */
-  ns.VERSION = '2.2.1';
+  ns.VERSION = '2.2.3';
 
   /** Must match REPLY_MAGIC in src/shared/protocol/envelope.ts. */
   ns.REPLY_MAGIC = '@@SFXBOX_REPLY@@';
@@ -1271,23 +1271,28 @@ SFXBox.premiere = (function () {
       var clip = selected[i];
       if (!clip) continue;
       var isAudio = false;
-      try { isAudio = clip.mediaType === 'Audio' || Number(clip.type) === 2; } catch (eType) {}
-      if (!isAudio) { nonAudioCount += 1; continue; } // Linked/unlinked video is skipped safely.
+      try {
+        var mt = String(clip.mediaType || '').toLowerCase();
+        isAudio = mt === 'audio' || Number(clip.type) === 2;
+      } catch (eType) {}
       var trackIndex = -1;
       var clipIndex = -1;
       // TrackItem does not expose its owning track. Locate it by identity/node
       // so this reports the clip's track, never a selected/targeted track.
       try {
+        var hasValidNodeId = clip.nodeId !== undefined && clip.nodeId !== null && String(clip.nodeId) !== '';
         for (t = 0; t < seq.audioTracks.numTracks && trackIndex < 0; t += 1) {
           var track = seq.audioTracks[t];
+          if (!track || !track.clips) continue;
           for (c = 0; c < track.clips.numItems; c += 1) {
             var candidate = track.clips[c];
-            if (candidate === clip || (candidate && clip.nodeId !== undefined && candidate.nodeId === clip.nodeId)) {
-              trackIndex = t; clipIndex = c; break;
+            if (candidate === clip || (candidate && hasValidNodeId && String(candidate.nodeId || '') === String(clip.nodeId))) {
+              trackIndex = t; clipIndex = c; isAudio = true; break;
             }
           }
         }
       } catch (eTrack) {}
+      if (!isAudio) { nonAudioCount += 1; continue; } // Linked/unlinked video is skipped safely.
       var mediaPath = '';
       try { mediaPath = String(clip.projectItem.getMediaPath() || ''); } catch (ePath) {}
       var playbackSpeed = 1;
@@ -1304,15 +1309,22 @@ SFXBox.premiere = (function () {
         else if (typeof clip.getOutPoint === 'function') sourceOut = seconds(clip.getOutPoint());
       } catch (eOut) {}
 
-      var tlStart = seconds(clip.start);
-      var tlEnd = seconds(clip.end);
+      var tlStart = 0;
+      var tlEnd = 0;
+      try { tlStart = seconds(clip.start); } catch (eSt) {}
+      try { tlEnd = seconds(clip.end); } catch (eEn) {}
       var tlDuration = Math.max(0, tlEnd - tlStart);
       if (sourceOut <= sourceIn) {
         sourceOut = sourceIn + tlDuration;
       }
 
+      var clipName = '';
+      var clipNodeId = '';
+      try { clipName = String(clip.name || ''); } catch (eNm) {}
+      try { clipNodeId = String(clip.nodeId || ''); } catch (eNd) {}
+
       clips.push({
-        name: String(clip.name || ''),
+        name: clipName,
         mediaType: 'Audio',
         hasAudio: true,
         trackIndex: trackIndex,
@@ -1327,7 +1339,7 @@ SFXBox.premiere = (function () {
         sourceOut: sourceOut,
         sourceMediaPath: mediaPath,
         filePath: mediaPath,
-        nodeId: String(clip.nodeId || ''),
+        nodeId: clipNodeId,
         playbackSpeed: playbackSpeed
       });
     }
@@ -1351,6 +1363,10 @@ SFXBox.premiere = (function () {
     }
     params = params || {};
     var onlySelected = !!params.onlySelected;
+    var includeKeyframes = params.includeKeyframes !== false;
+    var maxClips = Number(params.maxClips) > 0 ? Number(params.maxClips) : 400;
+    var maxKeysPerProp = 64;
+    var truncated = false;
     var rawClips = [];
 
     function isAudioPath(p) {
@@ -1363,20 +1379,44 @@ SFXBox.premiere = (function () {
       try {
         var selRes = api.selectedAudioClips();
         if (selRes && selRes.clips && selRes.clips.length > 0) {
-          rawClips = selRes.clips;
+          for (var si = 0; si < selRes.clips.length; si += 1) {
+            var sc = selRes.clips[si];
+            rawClips.push({
+              name: sc.name || 'SFX Clip',
+              trackIndex: sc.trackIndex !== undefined ? sc.trackIndex : Math.max(0, (sc.trackNumber || 1) - 1),
+              trackNumber: sc.trackNumber || 1,
+              trackName: sc.trackName || ('Audio ' + (sc.trackNumber || 1)),
+              clipIndex: sc.clipIndex !== undefined ? sc.clipIndex : si,
+              timelineStart: sc.timelineStart !== undefined ? sc.timelineStart : Number(sc.startSeconds || 0),
+              timelineEnd: sc.timelineEnd !== undefined ? sc.timelineEnd : Number(sc.endSeconds || 0),
+              duration: sc.duration !== undefined ? sc.duration : Math.max(0, Number(sc.endSeconds || 0) - Number(sc.startSeconds || 0)),
+              sourceIn: Number(sc.sourceIn || 0),
+              sourceOut: Number(sc.sourceOut || 0),
+              mediaPath: sc.mediaPath || sc.sourceMediaPath || '',
+              sourceMediaPath: sc.sourceMediaPath || sc.mediaPath || '',
+              playbackSpeed: Number(sc.playbackSpeed || 1),
+              gainDb: Number(sc.gainDb || 0),
+              effects: sc.effects || [],
+              nodeId: String(sc.nodeId || '')
+            });
+          }
         }
       } catch (eSel) {}
     }
 
-    if (rawClips.length === 0) {
+    if (rawClips.length === 0 && !onlySelected) {
       var aCount = seq.audioTracks ? seq.audioTracks.numTracks : 0;
       var t;
-      for (t = 0; t < aCount; t += 1) {
+      for (t = 0; t < aCount && !truncated; t += 1) {
         var track = seq.audioTracks[t];
         if (!track || !track.clips) continue;
         var cCount = track.clips.numItems;
         var c;
         for (c = 0; c < cCount; c += 1) {
+          if (rawClips.length >= maxClips) {
+            truncated = true;
+            break;
+          }
           try {
             var clip = track.clips[c];
             if (!clip) continue;
@@ -1411,16 +1451,22 @@ SFXBox.premiere = (function () {
 
             var gainDb = 0;
             var effects = [];
+            var includeAllEffects = !!params.includeAllEffects;
             try {
               if (clip.components) {
                 var compIdx, propIdx;
                 for (compIdx = 0; compIdx < clip.components.numItems; compIdx += 1) {
                   var comp = clip.components[compIdx];
                   if (!comp) continue;
+                  var compDisp = String(comp.displayName || '');
+                  var compMatch = String(comp.matchName || '');
+                  var isVolComp = (compDisp === 'Volume' || compMatch === 'AE.ADBE Volume');
+                  var isPanComp = (compDisp === 'Panner' || compMatch === 'AE.ADBE Panner');
+                  if (!includeAllEffects && !isVolComp && !isPanComp) continue;
                   var effObj = {
                     index: compIdx,
-                    displayName: String(comp.displayName || ''),
-                    matchName: String(comp.matchName || ''),
+                    displayName: compDisp,
+                    matchName: compMatch,
                     properties: []
                   };
                   if (comp.properties) {
@@ -1428,30 +1474,40 @@ SFXBox.premiere = (function () {
                       var prop = comp.properties[propIdx];
                       if (!prop) continue;
                       var pName = String(prop.displayName || '');
+                      var pMatch = String(prop.matchName || '');
+                      if (!includeAllEffects && isVolComp && pName !== 'Level' && pMatch !== 'AE.ADBE Volume-0001') continue;
                       var pVal = null;
                       try { pVal = prop.getValue(); } catch (eV) {}
-                      if (String(comp.displayName) === 'Volume' && pName === 'Level' && pVal !== undefined && pVal !== null) {
-                        gainDb = Number(pVal) || 0;
+                      if (isVolComp && (pName === 'Level' || pMatch === 'AE.ADBE Volume-0001') && pVal !== undefined && pVal !== null) {
+                        var rawVol = Number(pVal);
+                        if (!isNaN(rawVol)) {
+                          gainDb = rawVol <= 0.000001
+                            ? MIN_GAIN_DB
+                            : SFXBox.u.clamp(Math.round(((20 * Math.log(rawVol) / Math.LN10) + MAX_GAIN_DB) * 100) / 100, MIN_GAIN_DB, MAX_GAIN_DB);
+                        }
                       }
                       var isTV = false;
                       var kfs = [];
-                      try {
-                        if (typeof prop.isTimeVarying === 'function') isTV = !!prop.isTimeVarying();
-                        if (isTV && typeof prop.getKeys === 'function') {
-                          var keys = prop.getKeys();
-                          if (keys && keys.length) {
-                            for (var ki = 0; ki < keys.length; ki += 1) {
-                              var kt = seconds(keys[ki]);
-                              var kv = null;
-                              try { kv = prop.getValueAtKey(keys[ki]); } catch (eKv) {}
-                              kfs.push({ offsetSeconds: Math.max(0, kt - tlStart), value: kv });
+                      if (includeKeyframes && rawClips.length < 80) {
+                        try {
+                          if (typeof prop.isTimeVarying === 'function') isTV = !!prop.isTimeVarying();
+                          if (isTV && typeof prop.getKeys === 'function') {
+                            var keys = prop.getKeys();
+                            if (keys && keys.length) {
+                              var kLimit = Math.min(keys.length, maxKeysPerProp);
+                              for (var ki = 0; ki < kLimit; ki += 1) {
+                                var kt = seconds(keys[ki]);
+                                var kv = null;
+                                try { kv = prop.getValueAtKey(keys[ki]); } catch (eKv) {}
+                                kfs.push({ offsetSeconds: Math.max(0, kt - tlStart), value: kv });
+                              }
                             }
                           }
-                        }
-                      } catch (eKf) {}
+                        } catch (eKf) {}
+                      }
                       effObj.properties.push({
                         displayName: pName,
-                        matchName: String(prop.matchName || ''),
+                        matchName: pMatch,
                         value: pVal,
                         isTimeVarying: isTV,
                         keyframes: kfs
@@ -1487,7 +1543,12 @@ SFXBox.premiere = (function () {
     }
 
     if (rawClips.length === 0) {
-      return SFXBox.fail('host/no-sfx-found', 'No audio clips found on the active timeline to capture as a preset.');
+      return SFXBox.fail(
+        onlySelected ? 'host/no-sfx-selected' : 'host/no-sfx-found',
+        onlySelected
+          ? 'No audio clips are currently selected on the active timeline.'
+          : 'No audio clips found on the active timeline to capture as a preset.'
+      );
     }
 
     rawClips.sort(function (a, b) { return a.timelineStart - b.timelineStart; });
@@ -1556,6 +1617,7 @@ SFXBox.premiere = (function () {
     return {
       ok: true,
       host: 'premiere',
+      truncated: truncated,
       sequenceName: String(seq.name),
       playheadSeconds: playheadSeconds(seq),
       frameRate: sequenceFrameRate(seq),
@@ -1903,6 +1965,9 @@ SFXBox.premiere = (function () {
         if (typeof item.setColorLabel === 'function') {
           item.setColorLabel(targetIdx);
           appliedThis = true;
+        } else if (item.projectItem && typeof item.projectItem.setColorLabel === 'function') {
+          item.projectItem.setColorLabel(targetIdx);
+          appliedThis = true;
         }
       } catch (eC) {}
       if (appliedThis) updated += 1;
@@ -1923,6 +1988,323 @@ SFXBox.premiere = (function () {
       colorIndex: targetIdx,
       colorKey: params.colorKey ? String(params.colorKey).toLowerCase() : (PREMIERE_INDEX_TO_KEY[targetIdx] || ''),
       selection: api.getSelectedTimelineLabel()
+    };
+  };
+
+  /* ---- Live Timeline Audio Volume Knob (Premiere Pro) ---- */
+
+  function findVolumeLevelParam(clip) {
+    if (!clip || !clip.components) return null;
+    var compIdx, propIdx;
+    for (compIdx = 0; compIdx < clip.components.numItems; compIdx += 1) {
+      var comp = clip.components[compIdx];
+      if (!comp) continue;
+      var compName = '';
+      var compMatch = '';
+      try { compName = String(comp.displayName || ''); } catch (e1) {}
+      try { compMatch = String(comp.matchName || ''); } catch (e2) {}
+      if (compMatch !== 'AE.ADBE Volume' && compName !== 'Volume') continue;
+      if (!comp.properties) continue;
+      for (propIdx = 0; propIdx < comp.properties.numItems; propIdx += 1) {
+        var prop = comp.properties[propIdx];
+        if (!prop) continue;
+        var pName = '';
+        var pMatch = '';
+        try { pName = String(prop.displayName || ''); } catch (e3) {}
+        try { pMatch = String(prop.matchName || ''); } catch (e4) {}
+        if (pName === 'Level' || pMatch === 'AE.ADBE Volume-0001') {
+          return prop;
+        }
+      }
+      if (comp.properties.numItems > 1 && comp.properties[1]) {
+        return comp.properties[1];
+      }
+    }
+    return null;
+  }
+
+  function premiereLevelToDb(raw) {
+    if (raw === null || raw === undefined || isNaN(Number(raw)) || Number(raw) <= 0.000001) {
+      return MIN_GAIN_DB;
+    }
+    var db = (20 * Math.log(Number(raw)) / Math.LN10) + MAX_GAIN_DB;
+    db = Math.round(db * 100) / 100;
+    return SFXBox.u.clamp(db, MIN_GAIN_DB, 12);
+  }
+
+  function dbToPremiereLevel(db) {
+    var num = Number(db);
+    if (isNaN(num) || num <= MIN_GAIN_DB) return 0;
+    var clamped = SFXBox.u.clamp(num, MIN_GAIN_DB, 12);
+    return SFXBox.u.clamp(Math.pow(10, (clamped - MAX_GAIN_DB) / 20), 0, 1);
+  }
+
+  function isAudioTrackItem(item) {
+    if (!item) return false;
+    try {
+      return String(item.mediaType) === 'Audio' || Number(item.type) === 2;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getClipStableId(item, fallbackIdx) {
+    try {
+      if (item.nodeId !== undefined && item.nodeId !== null && String(item.nodeId) !== '') {
+        return String(item.nodeId);
+      }
+    } catch (e1) {}
+    var startTicks = '0';
+    var name = 'clip';
+    try {
+      if (item.start && item.start.ticks !== undefined) startTicks = String(item.start.ticks);
+    } catch (e2) {}
+    try {
+      if (item.name) name = String(item.name);
+    } catch (e3) {}
+    return name + '@' + startTicks + '#' + String(fallbackIdx || 0);
+  }
+
+  api.getSelectedAudioVolume = function () {
+    var seq = activeSequence();
+    if (!seq) {
+      return {
+        ok: true,
+        host: 'premiere',
+        connected: true,
+        hasSequence: false,
+        timelineName: '',
+        count: 0,
+        videoOnlyCount: 0,
+        clips: [],
+        avgDb: 0,
+        mixed: false,
+        signature: '',
+        reason: 'No active sequence'
+      };
+    }
+
+    var sel;
+    try { sel = seq.getSelection(); } catch (e) {
+      return {
+        ok: false,
+        host: 'premiere',
+        connected: true,
+        hasSequence: true,
+        timelineName: String(seq.name || ''),
+        count: 0,
+        videoOnlyCount: 0,
+        clips: [],
+        avgDb: 0,
+        mixed: false,
+        signature: '',
+        reason: e.message
+      };
+    }
+
+    var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    var clips = [];
+    var videoOnlyCount = 0;
+    var sumDb = 0;
+    var minDb = null;
+    var maxDb = null;
+    var sigParts = [];
+
+    for (var i = 0; i < count; i += 1) {
+      var item = sel[i];
+      if (!item) continue;
+      if (!isAudioTrackItem(item)) {
+        videoOnlyCount += 1;
+        continue;
+      }
+      var levelProp = findVolumeLevelParam(item);
+      if (!levelProp) continue;
+
+      var raw = 0;
+      try { raw = Number(levelProp.getValue()); } catch (eVal) {}
+      var isTV = false;
+      try {
+        if (typeof levelProp.isTimeVarying === 'function') isTV = !!levelProp.isTimeVarying();
+      } catch (eTV) {}
+
+      var db = premiereLevelToDb(raw);
+      var clipId = getClipStableId(item, i);
+      var clipName = '';
+      try { clipName = String(item.name || 'Audio Clip'); } catch (eN) { clipName = 'Audio Clip'; }
+
+      clips.push({
+        id: clipId,
+        name: clipName,
+        db: db,
+        raw: raw,
+        muted: raw <= 0.000001,
+        timeVarying: isTV
+      });
+      sigParts.push(clipId);
+      sumDb += db;
+      if (minDb === null || db < minDb) minDb = db;
+      if (maxDb === null || db > maxDb) maxDb = db;
+    }
+
+    var avgDb = clips.length > 0 ? Math.round((sumDb / clips.length) * 100) / 100 : 0;
+    var mixed = (clips.length > 1 && minDb !== null && maxDb !== null && (maxDb - minDb) > 0.15);
+
+    return {
+      ok: true,
+      host: 'premiere',
+      connected: true,
+      hasSequence: true,
+      timelineName: String(seq.name || ''),
+      count: clips.length,
+      videoOnlyCount: videoOnlyCount,
+      clips: clips,
+      avgDb: avgDb,
+      mixed: mixed,
+      signature: sigParts.join('|')
+    };
+  };
+
+  api.setSelectedAudioVolume = function (params) {
+    params = params || {};
+    var seq = activeSequence();
+    if (!seq) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before adjusting clip volume.');
+    }
+
+    var sel;
+    try { sel = seq.getSelection(); } catch (e) {
+      return SFXBox.fail('host/selection-error', 'Could not read timeline selection.');
+    }
+
+    var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    if (count === 0) {
+      return SFXBox.fail('host/no-selection', 'Select one or more audio clips on the timeline.');
+    }
+
+    // Stale selection guard: verify active audio selection matches expectedSignature
+    if (params.expectedSignature) {
+      var curParts = [];
+      for (var si = 0; si < count; si += 1) {
+        var sItem = sel[si];
+        if (!sItem || !isAudioTrackItem(sItem)) continue;
+        if (!findVolumeLevelParam(sItem)) continue;
+        curParts.push(getClipStableId(sItem, si));
+      }
+      if (curParts.join('|') !== String(params.expectedSignature)) {
+        return {
+          ok: false,
+          stale: true,
+          host: 'premiere',
+          error: 'Selection changed before volume update was applied.'
+        };
+      }
+    }
+
+    var targetMap = {};
+    var hasTargetMap = false;
+    if (params.targets && params.targets.length) {
+      hasTargetMap = true;
+      for (var ti = 0; ti < params.targets.length; ti += 1) {
+        var tObj = params.targets[ti];
+        if (tObj && tObj.id !== undefined) {
+          targetMap[String(tObj.id)] = Number(tObj.db);
+        }
+      }
+    }
+
+    var updatedClips = [];
+    var sumDb = 0;
+    var skippedKeyframed = 0;
+
+    for (var i = 0; i < count; i += 1) {
+      var item = sel[i];
+      if (!item || !isAudioTrackItem(item)) continue;
+
+      var levelProp = findVolumeLevelParam(item);
+      if (!levelProp) continue;
+
+      var clipId = getClipStableId(item, i);
+      var currentRaw = 0;
+      try { currentRaw = Number(levelProp.getValue()); } catch (eR) {}
+      var currentDb = premiereLevelToDb(currentRaw);
+
+      var targetDb = null;
+      if (hasTargetMap && targetMap[clipId] !== undefined && !isNaN(targetMap[clipId])) {
+        targetDb = targetMap[clipId];
+      } else if (params.db !== undefined && params.db !== null && !isNaN(Number(params.db))) {
+        targetDb = Number(params.db);
+      } else if (params.deltaDb !== undefined && params.deltaDb !== null && !isNaN(Number(params.deltaDb))) {
+        targetDb = currentDb + Number(params.deltaDb);
+      } else {
+        continue;
+      }
+
+      targetDb = SFXBox.u.clamp(targetDb, MIN_GAIN_DB, 12);
+      var normalised = dbToPremiereLevel(targetDb);
+
+      var isTV = false;
+      try {
+        if (typeof levelProp.isTimeVarying === 'function') isTV = !!levelProp.isTimeVarying();
+      } catch (eTV) {}
+
+      var applied = false;
+      if (!isTV) {
+        try {
+          levelProp.setValue(normalised, true);
+          applied = true;
+        } catch (eSet) {}
+      } else {
+        try {
+          if (typeof levelProp.getKeys === 'function' && typeof levelProp.getValueAtKey === 'function' && typeof levelProp.setValueAtKey === 'function') {
+            var keys = levelProp.getKeys();
+            if (keys && keys.length) {
+              var deltaDbForKeys = targetDb - currentDb;
+              for (var ki = 0; ki < keys.length; ki += 1) {
+                var kRaw = Number(levelProp.getValueAtKey(keys[ki]));
+                var kDb = premiereLevelToDb(kRaw);
+                var kNewNorm = dbToPremiereLevel(SFXBox.u.clamp(kDb + deltaDbForKeys, MIN_GAIN_DB, 12));
+                levelProp.setValueAtKey(keys[ki], kNewNorm, true);
+              }
+              applied = true;
+            } else {
+              skippedKeyframed += 1;
+            }
+          } else {
+            skippedKeyframed += 1;
+          }
+        } catch (eKey) {
+          skippedKeyframed += 1;
+        }
+      }
+
+      if (applied) {
+        var actualRaw = normalised;
+        try { actualRaw = Number(levelProp.getValue()); } catch (eAfter) {}
+        var actualDb = premiereLevelToDb(actualRaw);
+        updatedClips.push({
+          id: clipId,
+          name: String(item.name || 'Audio Clip'),
+          db: actualDb,
+          raw: actualRaw,
+          muted: actualRaw <= 0.000001,
+          timeVarying: isTV
+        });
+        sumDb += actualDb;
+      }
+    }
+
+    if (updatedClips.length === 0) {
+      return SFXBox.fail('host/no-selection', 'No audio clip with a modifiable Volume component is selected.');
+    }
+
+    var avgDb = Math.round((sumDb / updatedClips.length) * 100) / 100;
+    return {
+      ok: true,
+      host: 'premiere',
+      updatedCount: updatedClips.length,
+      skippedKeyframed: skippedKeyframed,
+      clips: updatedClips,
+      avgDb: avgDb
     };
   };
 
@@ -1996,8 +2378,9 @@ SFXBox.premiere = (function () {
         return false;
       }
 
-      automateVolumeFade(clipA, overlapStart, endA, 1.0, 0.0);
-      automateVolumeFade(clipB, overlapStart, overlapStart + overlapSec, 0.0, 1.0);
+      var unityLevel = SFXBox.u.clamp(Math.pow(10, (0 - MAX_GAIN_DB) / 20), 0, 1);
+      automateVolumeFade(clipA, overlapStart, endA, unityLevel, 0.0);
+      automateVolumeFade(clipB, overlapStart, overlapStart + overlapSec, 0.0, unityLevel);
       processedPairs += 1;
     }
 
@@ -2021,22 +2404,26 @@ SFXBox.premiere = (function () {
     }
     params = params || {};
     var target = null;
+    var selInfo = findSelectedAudioClip(seq);
     if (params.target && params.target.nodeId) {
       var wantedId = String(params.target.nodeId);
-      for (var t = 0; t < seq.audioTracks.numTracks && !target; t += 1) {
-        var trk = seq.audioTracks[t];
-        for (var c = 0; c < trk.clips.numItems; c += 1) {
-          var cl = trk.clips[c];
-          if (cl && String(cl.nodeId || '') === wantedId) { target = cl; break; }
+      // Validate against current selection first so stale references never hit wrong/deselected clips
+      if (selInfo.found && selInfo.found.clip && String(selInfo.found.clip.nodeId || '') === wantedId) {
+        target = selInfo.found.clip;
+      } else {
+        var curSel = null;
+        try { curSel = seq.getSelection(); } catch (eS) {}
+        var curCount = curSel ? (curSel.numItems !== undefined ? curSel.numItems : curSel.length) : 0;
+        for (var si2 = 0; si2 < curCount && !target; si2 += 1) {
+          var sc2 = curSel[si2];
+          if (sc2 && String(sc2.nodeId || '') === wantedId) target = sc2;
         }
       }
+    } else if (selInfo.found) {
+      target = selInfo.found.clip;
     }
     if (!target) {
-      var selInfo = findSelectedAudioClip(seq);
-      if (selInfo.found) target = selInfo.found.clip;
-    }
-    if (!target) {
-      return SFXBox.fail('host/no-selection', 'Select a music clip on the timeline to apply the Music Ending preset.');
+      return SFXBox.fail('host/no-selection', 'Selected music clip is no longer selected or was moved/deleted. Re-select the clip and try again.');
     }
 
     var clipStart = seconds(target.start);
@@ -2067,10 +2454,11 @@ SFXBox.premiere = (function () {
                 } else if (curve === 'logarithmic') {
                   gain = Math.sqrt(Math.max(0, 1.0 - u));
                 }
+                var unityEnd = SFXBox.u.clamp(Math.pow(10, ((Number(params.targetVolumeDb) || 0) - MAX_GAIN_DB) / 20), 0, 1);
                 var kt = new Time();
                 kt.seconds = tPos;
                 if (typeof prop.addKey === 'function') prop.addKey(kt);
-                if (typeof prop.setValueAtKey === 'function') prop.setValueAtKey(kt, Math.max(0.0, Math.min(1.0, gain)), true);
+                if (typeof prop.setValueAtKey === 'function') prop.setValueAtKey(kt, Math.max(0.0, Math.min(1.0, unityEnd * gain)), true);
               }
               applied = true;
               break;
@@ -3559,19 +3947,28 @@ SFXBox.aftereffects = (function () {
     var i;
     for (i = 0; i < layers.length; i += 1) {
       var layer = layers[i];
-      if (!layer || !layer.hasAudio) continue;
+      if (!layer) continue;
+      var layerHasAudio = false;
+      try { layerHasAudio = !!layer.hasAudio; } catch (eAud) {}
+      if (!layerHasAudio) continue;
       var mediaPath = '';
       try { if (layer.source && layer.source.file) mediaPath = String(layer.source.file.fsName || ''); } catch (ePath) {}
-      var inPt = Number(layer.inPoint);
-      var outPt = Number(layer.outPoint);
+      var inPt = 0;
+      var outPt = 0;
+      var layerIdx = i + 1;
+      var layerName = '';
+      try { inPt = Number(layer.inPoint) || 0; } catch (eIn) {}
+      try { outPt = Number(layer.outPoint) || 0; } catch (eOut) {}
+      try { layerIdx = Number(layer.index) || (i + 1); } catch (eIdx) {}
+      try { layerName = String(layer.name || ''); } catch (eNm) {}
       var durPt = Math.max(0, outPt - inPt);
-      clips.push({ name: String(layer.name || ''), mediaType: 'Audio', hasAudio: true,
-        trackIndex: Number(layer.index) - 1,
-        trackNumber: Number(layer.index), clipIndex: Number(layer.index) - 1,
+      clips.push({ name: layerName, mediaType: 'Audio', hasAudio: true,
+        trackIndex: layerIdx - 1,
+        trackNumber: layerIdx, clipIndex: layerIdx - 1,
         timelineStart: inPt, timelineEnd: outPt, startSeconds: inPt,
         duration: durPt, durationSeconds: durPt,
         sourceIn: 0, sourceOut: durPt,
-        sourceMediaPath: mediaPath, filePath: mediaPath, nodeId: String(layer.index) });
+        sourceMediaPath: mediaPath, filePath: mediaPath, nodeId: String(layerIdx) });
     }
     var hasVideoOnly = layers.length > 0 && clips.length === 0;
     var emptyReason = hasVideoOnly
@@ -4672,8 +5069,11 @@ SFXBox.aftereffects = (function () {
     for (var i = 0; i < sel.length; i += 1) {
       var lyr = sel[i];
       if (!lyr) continue;
-      if (selectedNames.length < 4 && lyr.name) selectedNames.push(String(lyr.name));
-      var idx = Number(lyr.label);
+      try {
+        if (selectedNames.length < 4 && lyr.name) selectedNames.push(String(lyr.name));
+      } catch (eNm2) {}
+      var idx = -1;
+      try { idx = Number(lyr.label); } catch (eLbl) {}
       if (isFinite(idx) && idx >= 0) {
         if (labelIdx === -1) labelIdx = idx;
         else if (labelIdx !== idx) mixed = true;
@@ -5157,6 +5557,32 @@ SFXBox.commands = {
       return { ok: false, labelIndex: -1 };
     }
     return adapter.getSelectedTimelineLabel();
+  },
+
+  'timeline.getSelectedAudioVolume': function () {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.getSelectedAudioVolume !== 'function') {
+      return {
+        ok: false,
+        host: 'unsupported',
+        connected: false,
+        count: 0,
+        clips: [],
+        avgDb: 0,
+        mixed: false,
+        signature: '',
+        reason: 'Live audio volume is supported in Premiere Pro.'
+      };
+    }
+    return adapter.getSelectedAudioVolume();
+  },
+
+  'timeline.setSelectedAudioVolume': function (params) {
+    var adapter = SFXBox.adapter();
+    if (typeof adapter.setSelectedAudioVolume !== 'function') {
+      return SFXBox.fail('host/unsupported-here', 'Live audio volume control is supported in Premiere Pro only.');
+    }
+    return adapter.setSelectedAudioVolume(params);
   },
 
   'timeline.getLabelPalette': function () {

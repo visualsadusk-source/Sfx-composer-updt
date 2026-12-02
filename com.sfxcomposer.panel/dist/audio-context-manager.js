@@ -8,6 +8,8 @@
 
   var listeners = [];
   var audioCtx = null;
+  var pendingDecode = null;
+  var activeScanToken = 0;
 
   function getNodeRequire() {
     try {
@@ -21,6 +23,9 @@
   }
 
   function getAudioCtx() {
+    if (audioCtx && audioCtx.state === 'closed') {
+      audioCtx = null;
+    }
     if (!audioCtx) {
       var AC = global.AudioContext || global.webkitAudioContext;
       if (AC) audioCtx = new AC();
@@ -29,6 +34,20 @@
       try { audioCtx.resume(); } catch (e) {}
     }
     return audioCtx;
+  }
+
+  function dispose() {
+    pendingDecode = null;
+    state.buffer = null;
+    state.enhancedBuffer = null;
+    if (audioCtx && typeof audioCtx.close === 'function' && audioCtx.state !== 'closed') {
+      try { audioCtx.close(); } catch (e) {}
+    }
+    audioCtx = null;
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('beforeunload', dispose);
   }
 
   // Initial State Schema
@@ -166,6 +185,43 @@
     notify('selection-cleared', { reason: reason });
   }
 
+  function readFileAsync(fs, filePath) {
+    if (fs.promises && typeof fs.promises.readFile === 'function') {
+      return fs.promises.readFile(filePath);
+    }
+    return new Promise(function (resolve, reject) {
+      fs.readFile(filePath, function (err, data) {
+        if (err) reject(err);
+        else resolve(data);
+      });
+    });
+  }
+
+  function decodeBufferWithCtx(ctx, ab) {
+    return new Promise(function (resolve, reject) {
+      ctx.decodeAudioData(ab.slice(0), function (decoded) {
+        if (!decoded || decoded.length <= 0 || decoded.numberOfChannels <= 0) {
+          reject(new Error('Decoded audio buffer is empty or corrupted.'));
+          return;
+        }
+        if (state.timelineClip) {
+          decoded = sliceTimelineBuffer(decoded, state.timelineClip);
+        }
+        state.buffer = decoded;
+        state.duration = decoded.duration;
+        state.sampleRate = decoded.sampleRate;
+        state.channels = decoded.numberOfChannels;
+        notify('buffer-decoded', { duration: decoded.duration });
+        resolve(decoded);
+      }, function (err) {
+        var msg = 'Failed to decode audio file: ' + (err && err.message ? err.message : 'unsupported audio format');
+        state.error = msg;
+        notify('error', { error: msg });
+        reject(new Error(msg));
+      });
+    });
+  }
+
   function resolveAudioBuffer() {
     if (state.buffer) {
       return Promise.resolve(state.buffer);
@@ -175,63 +231,55 @@
       return Promise.reject(new Error('No audio file path or buffer in active selection.'));
     }
 
+    var cacheKey = state.audioId + '|' + state.filePath;
+    if (pendingDecode && pendingDecode.key === cacheKey) {
+      return pendingDecode.promise;
+    }
+
     var ctx = getAudioCtx();
     if (!ctx) return Promise.reject(new Error('Web Audio Context is not available.'));
 
     var req = getNodeRequire();
+    var p;
     if (req) {
-      try {
-        var fs = req('fs');
-        if (!fs.existsSync(state.filePath)) {
+      var fs = req('fs');
+      p = readFileAsync(fs, state.filePath).then(function (buf) {
+        if (!buf || buf.length === 0) {
+          throw new Error('Audio file is empty: ' + state.filePath);
+        }
+        var ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+        return decodeBufferWithCtx(ctx, ab);
+      }).catch(function (err) {
+        if (err && err.code === 'ENOENT') {
           state.selectionStatus = 'invalid';
           state.error = 'File does not exist: ' + state.filePath;
           notify('selection-invalid', { error: state.error });
-          return Promise.reject(new Error(state.error));
+          throw new Error(state.error);
         }
-        var buf = fs.readFileSync(state.filePath);
-        var ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-        return new Promise(function (resolve, reject) {
-          ctx.decodeAudioData(ab.slice(0), function (decoded) {
-            // Apply timeline slicing if this is a timeline clip selection
-            if (state.timelineClip) {
-              decoded = sliceTimelineBuffer(decoded, state.timelineClip);
-            }
-            state.buffer = decoded;
-            state.duration = decoded.duration;
-            state.sampleRate = decoded.sampleRate;
-            state.channels = decoded.numberOfChannels;
-            notify('buffer-decoded', { duration: decoded.duration });
-            resolve(decoded);
-          }, function (err) {
-            var msg = 'Failed to decode audio file: ' + (err && err.message ? err.message : 'unsupported audio format');
-            state.error = msg;
-            notify('error', { error: msg });
-            reject(new Error(msg));
-          });
-        });
-      } catch (err) {
-        return Promise.reject(err);
-      }
+        throw err;
+      });
     } else {
-      // Browser fetch fallback
-      return fetch(state.filePath)
+      p = fetch(state.filePath)
         .then(function (res) {
           if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + state.filePath);
           return res.arrayBuffer();
         })
         .then(function (ab) {
-          return new Promise(function (resolve, reject) {
-            ctx.decodeAudioData(ab.slice(0), function (decoded) {
-              state.buffer = decoded;
-              state.duration = decoded.duration;
-              state.sampleRate = decoded.sampleRate;
-              state.channels = decoded.numberOfChannels;
-              notify('buffer-decoded', { duration: decoded.duration });
-              resolve(decoded);
-            }, reject);
-          });
+          return decodeBufferWithCtx(ctx, ab);
         });
     }
+
+    pendingDecode = {
+      key: cacheKey,
+      promise: p.then(function (res) {
+        if (pendingDecode && pendingDecode.key === cacheKey) pendingDecode = null;
+        return res;
+      }, function (err) {
+        if (pendingDecode && pendingDecode.key === cacheKey) pendingDecode = null;
+        throw err;
+      })
+    };
+    return pendingDecode.promise;
   }
 
   function sliceTimelineBuffer(sourceBuf, clip) {
@@ -276,13 +324,18 @@
     view.setUint16(34, 16, true);
     str(36, 'data');
     view.setUint32(40, dataSize, true);
-    var offset = 44;
+    var chData = [];
+    for (var ch = 0; ch < numCh; ch++) {
+      chData.push(audioBuffer.getChannelData(ch));
+    }
+    var pcm16 = new Int16Array(buffer, 44, len * numCh);
+    var outIdx = 0;
     for (var i = 0; i < len; i++) {
       for (var c = 0; c < numCh; c++) {
-        var s = audioBuffer.getChannelData(c)[i];
-        s = Math.max(-1, Math.min(1, s));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-        offset += 2;
+        var s = chData[c][i];
+        if (s > 1) s = 1;
+        else if (s < -1) s = -1;
+        pcm16[outIdx++] = s < 0 ? (s * 0x8000) | 0 : (s * 0x7fff) | 0;
       }
     }
     return buffer;
@@ -308,108 +361,123 @@
     });
   }
 
-  // ── Acoustic Scanning Engine ─────────────────────────────────────────
+  // ── Acoustic Scanning Engine (Chunked Non-Blocking) ──────────────────
   function scanAudio(options) {
     options = options || {};
+    var myToken = ++activeScanToken;
     state.processingStatus = 'scanning';
     state.error = '';
     notify('scan-started', { audioId: state.audioId });
 
     return resolveAudioBuffer().then(function (buf) {
-      var channels = buf.numberOfChannels;
-      var length = buf.length;
-      var sr = buf.sampleRate;
+      if (myToken !== activeScanToken) {
+        throw new Error('Scan cancelled by newer selection.');
+      }
+      var channels = buf ? buf.numberOfChannels : 0;
+      var length = buf ? buf.length : 0;
+      var sr = buf ? buf.sampleRate : 0;
+      if (!channels || !length || !sr) {
+        throw new Error('Cannot scan empty or corrupted audio buffer.');
+      }
       var ch0 = buf.getChannelData(0);
-
-      // 1. Peak & True Peak estimate
+      var blockSize = Math.max(1, Math.floor(sr * 0.05));
+      var numBlocks = Math.max(1, Math.floor(length / blockSize));
+      var blockEnergies = new Array(numBlocks);
       var peakLinear = 0;
       var clipCount = 0;
-      for (var i = 0; i < length; i++) {
-        var absVal = Math.abs(ch0[i]);
-        if (absVal > peakLinear) peakLinear = absVal;
-        if (absVal >= 0.99) clipCount++;
-      }
-      var peakDb = peakLinear > 1e-7 ? 20 * Math.log10(peakLinear) : -96.0;
-
-      // 2. RMS & Energy calculation across 50ms blocks
-      var blockSize = Math.floor(sr * 0.05);
-      var numBlocks = Math.max(1, Math.floor(length / blockSize));
-      var blockEnergies = [];
       var totalSquareSum = 0;
+      var bIdx = 0;
+      var BLOCKS_PER_CHUNK = 48; // ~2.4s of audio (~115k samples) -> <8ms per chunk
 
-      for (var b = 0; b < numBlocks; b++) {
-        var bStart = b * blockSize;
-        var bEnd = Math.min(length, bStart + blockSize);
-        var bSum = 0;
-        for (var s = bStart; s < bEnd; s++) {
-          var val = ch0[s];
-          bSum += val * val;
+      return new Promise(function (resolve, reject) {
+        function processChunk() {
+          if (myToken !== activeScanToken) {
+            reject(new Error('Scan cancelled by newer selection.'));
+            return;
+          }
+          var endB = Math.min(numBlocks, bIdx + BLOCKS_PER_CHUNK);
+          for (; bIdx < endB; bIdx += 1) {
+            var bStart = bIdx * blockSize;
+            var bEnd = (bIdx === numBlocks - 1) ? length : Math.min(length, bStart + blockSize);
+            var bSum = 0;
+            for (var s = bStart; s < bEnd; s += 1) {
+              var val = ch0[s];
+              var absVal = val < 0 ? -val : val;
+              if (absVal > peakLinear) peakLinear = absVal;
+              if (absVal >= 0.99) clipCount += 1;
+              bSum += val * val;
+            }
+            var countInBlock = Math.max(1, bEnd - bStart);
+            blockEnergies[bIdx] = Math.sqrt(bSum / countInBlock);
+            totalSquareSum += bSum;
+          }
+
+          if (typeof options.onProgress === 'function') {
+            try { options.onProgress(bIdx / numBlocks); } catch (eP) {}
+          }
+
+          if (bIdx < numBlocks) {
+            setTimeout(processChunk, 0);
+            return;
+          }
+
+          var peakDb = peakLinear > 1e-7 ? 20 * Math.log10(peakLinear) : -96.0;
+          var overallRms = Math.sqrt(totalSquareSum / length);
+          var rmsDb = overallRms > 1e-7 ? 20 * Math.log10(overallRms) : -96.0;
+
+          blockEnergies.sort(function (a, b) { return a - b; });
+          var noiseP10 = blockEnergies[Math.floor(blockEnergies.length * 0.10)] || 1e-6;
+          var noiseFloorDb = 20 * Math.log10(Math.max(1e-7, noiseP10));
+
+          var signalP90 = blockEnergies[Math.floor(blockEnergies.length * 0.90)] || 1e-5;
+          var signalDb = 20 * Math.log10(Math.max(1e-7, signalP90));
+          var snrDb = Math.max(0, signalDb - noiseFloorDb);
+
+          var lowFreqHum = noiseFloorDb > -45 && snrDb < 20;
+          var reverbLevel = 'Low';
+          if (snrDb < 14 && noiseFloorDb > -40) {
+            reverbLevel = 'High';
+          } else if (snrDb < 22 && noiseFloorDb > -50) {
+            reverbLevel = 'Moderate';
+          }
+
+          var clarityScore = Math.max(10, Math.min(100, Math.round((snrDb / 35) * 100)));
+          var recommendedPreset = 'podcast';
+          if (noiseFloorDb > -36) {
+            recommendedPreset = 'heavyNoise';
+          } else if (reverbLevel === 'High') {
+            recommendedPreset = 'reverbRemoval';
+          } else if (snrDb < 18) {
+            recommendedPreset = 'outdoor';
+          } else if (snrDb > 28 && noiseFloorDb < -55) {
+            recommendedPreset = 'gentle';
+          }
+
+          var scanData = {
+            analyzedAt: Date.now(),
+            duration: buf.duration,
+            sampleRate: sr,
+            channels: channels,
+            peakDb: Number(peakDb.toFixed(1)),
+            rmsDb: Number(rmsDb.toFixed(1)),
+            noiseFloorDb: Number(noiseFloorDb.toFixed(1)),
+            snrDb: Number(snrDb.toFixed(1)),
+            reverbLevel: reverbLevel,
+            speechClarityScore: clarityScore,
+            clippingDetected: clipCount > 5,
+            humDetected: lowFreqHum,
+            recommendedPreset: recommendedPreset,
+            summary: 'Acoustic scan completed: SNR ' + snrDb.toFixed(1) + ' dB, Noise floor ' + noiseFloorDb.toFixed(1) + ' dBFS, Echo: ' + reverbLevel
+          };
+
+          state.scanResults = scanData;
+          state.processingStatus = 'scanned';
+          notify('scan-completed', scanData);
+          resolve(scanData);
         }
-        var bRms = Math.sqrt(bSum / (bEnd - bStart));
-        blockEnergies.push(bRms);
-        totalSquareSum += bSum;
-      }
 
-      var overallRms = Math.sqrt(totalSquareSum / length);
-      var rmsDb = overallRms > 1e-7 ? 20 * Math.log10(overallRms) : -96.0;
-
-      // 3. Noise Floor Estimation: 10th percentile of block RMS
-      blockEnergies.sort(function (a, b) { return a - b; });
-      var noiseP10 = blockEnergies[Math.floor(blockEnergies.length * 0.10)] || 1e-6;
-      var noiseFloorDb = 20 * Math.log10(Math.max(1e-7, noiseP10));
-
-      // 4. SNR (Signal-to-Noise Ratio)
-      var signalP90 = blockEnergies[Math.floor(blockEnergies.length * 0.90)] || 1e-5;
-      var signalDb = 20 * Math.log10(Math.max(1e-7, signalP90));
-      var snrDb = Math.max(0, signalDb - noiseFloorDb);
-
-      // 5. 50Hz/60Hz AC Hum & Sub-Rumble Detection via zero crossings & energy
-      var lowFreqHum = noiseFloorDb > -45 && snrDb < 20;
-
-      // 6. Reverberance / Room Echo estimation
-      var reverbLevel = 'Low';
-      if (snrDb < 14 && noiseFloorDb > -40) {
-        reverbLevel = 'High';
-      } else if (snrDb < 22 && noiseFloorDb > -50) {
-        reverbLevel = 'Moderate';
-      }
-
-      // 7. Speech presence / Clarity score (0-100%)
-      var clarityScore = Math.max(10, Math.min(100, Math.round((snrDb / 35) * 100)));
-
-      // 8. Preset Recommendation based on acoustic scan
-      var recommendedPreset = 'podcast';
-      if (noiseFloorDb > -36) {
-        recommendedPreset = 'heavyNoise';
-      } else if (reverbLevel === 'High') {
-        recommendedPreset = 'reverbRemoval';
-      } else if (snrDb < 18) {
-        recommendedPreset = 'outdoor';
-      } else if (snrDb > 28 && noiseFloorDb < -55) {
-        recommendedPreset = 'gentle';
-      }
-
-      var scanData = {
-        analyzedAt: Date.now(),
-        duration: buf.duration,
-        sampleRate: sr,
-        channels: channels,
-        peakDb: Number(peakDb.toFixed(1)),
-        rmsDb: Number(rmsDb.toFixed(1)),
-        noiseFloorDb: Number(noiseFloorDb.toFixed(1)),
-        snrDb: Number(snrDb.toFixed(1)),
-        reverbLevel: reverbLevel,
-        speechClarityScore: clarityScore,
-        clippingDetected: clipCount > 5,
-        humDetected: lowFreqHum,
-        recommendedPreset: recommendedPreset,
-        summary: 'Acoustic scan completed: SNR ' + snrDb.toFixed(1) + ' dB, Noise floor ' + noiseFloorDb.toFixed(1) + ' dBFS, Echo: ' + reverbLevel
-      };
-
-      state.scanResults = scanData;
-      state.processingStatus = 'scanned';
-      notify('scan-completed', scanData);
-      return scanData;
+        processChunk();
+      });
     }).catch(function (err) {
       state.processingStatus = 'error';
       state.error = 'Scan failed: ' + (err && err.message ? err.message : String(err));
@@ -453,7 +521,8 @@
     updateProcessingStatus: updateProcessingStatus,
     setEnhancedAudio: setEnhancedAudio,
     subscribe: subscribe,
-    notify: notify
+    notify: notify,
+    dispose: dispose
   };
 
   global.__sfxAudioContext = manager;

@@ -121,27 +121,16 @@
     left.className = 'sfx-ll__title-wrap';
     left.innerHTML =
       '<span class="sfx-ll__dot"></span>' +
-      '<span class="sfx-ll__title">Labels</span>' +
-      '<span class="sfx-ll__status" title="Active timeline selection">No selection</span>' +
-      '<button type="button" class="sfx-ll__settings-btn" title="Customize Label Colors">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-      '<circle cx="12" cy="12" r="3"/>' +
-      '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>' +
-      '</svg>' +
-      '</button>';
-
-    left.querySelector('.sfx-ll__settings-btn').addEventListener('click', function (e) {
-      e.stopPropagation();
-      togglePopover();
-    });
+      '<span class="sfx-ll__title">Live Volume</span>' +
+      '<span class="sfx-ll__status" title="Active timeline audio selection">No audio selected</span>';
     head.appendChild(left);
 
-    // Right side: compact tab buttons (L, C, S, O, T)
+    // Right side: compact tab buttons (L, C, S)
     var badgesWrap = document.createElement('div');
     badgesWrap.className = 'sfx-ll__badges';
     badgesWrap.setAttribute('role', 'tablist');
     var modes = [
-      { id: 'L', title: 'Labels (L)' },
+      { id: 'L', title: 'Live Volume (L)' },
       { id: 'C', title: 'Clear Cache (C)' },
       { id: 'S', title: 'Auto Save (S)' }
     ];
@@ -167,31 +156,35 @@
     container.appendChild(head);
 
     // 2. Tab Panels (only active tab's panel is displayed)
-    // 2a. L — Labels Panel (Continuous Color Strip)
+    // 2a. L — Live Volume Knob (replaces old Labels strip)
     var labelsPanel = document.createElement('div');
     labelsPanel.className = 'sfx-ll__panel sfx-ll__panel--labels' + (state.activeMode === 'L' ? ' is-active' : '');
     labelsPanel.setAttribute('data-panel', 'L');
 
-    var strip = document.createElement('div');
-    strip.className = 'sfx-ll__strip';
-
-    state.colors.forEach(function (c) {
-      var swatch = document.createElement('button');
-      swatch.type = 'button';
-      swatch.className = 'sfx-ll__swatch';
-      swatch.setAttribute('data-key', c.key);
-      swatch.title = c.name + ' (' + c.hex + ')';
-      swatch.style.backgroundColor = c.hex;
-
-      swatch.addEventListener('click', function () {
-        applyColor(c.key);
-      });
-
-      strip.appendChild(swatch);
-    });
-    labelsPanel.appendChild(strip);
+    if (typeof window !== 'undefined' && window.__sfxLiveVolume && typeof window.__sfxLiveVolume.createElement === 'function') {
+      labelsPanel.appendChild(window.__sfxLiveVolume.createElement());
+    }
     panels.L = labelsPanel;
     container.appendChild(labelsPanel);
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__sfxLlVolumeStateBound) {
+      window.__sfxLlVolumeStateBound = true;
+      window.addEventListener('sfx-live-volume-state', function (evt) {
+        var d = evt && evt.detail ? evt.detail : {};
+        if (!container) return;
+        var dotEl = container.querySelector('.sfx-ll__dot');
+        var statusEl = container.querySelector('.sfx-ll__status');
+        var active = Number(d.count || 0) > 0;
+        if (dotEl) dotEl.classList.toggle('is-connected', active);
+        if (statusEl) {
+          if (!d.connected) statusEl.textContent = 'Waiting for Premiere';
+          else if (!d.hasSequence) statusEl.textContent = 'No sequence';
+          else if (active) statusEl.textContent = d.count === 1 ? '1 audio clip' : (d.count + ' audio clips');
+          else if (Number(d.videoOnlyCount || 0) > 0) statusEl.textContent = 'Video only';
+          else statusEl.textContent = 'No audio selected';
+        }
+      });
+    }
 
     // 2b. C — Clear Cache Panel
     var cachePanel = document.createElement('div');
@@ -279,12 +272,10 @@
       });
       var titleEl = container.querySelector('.sfx-ll__title');
       var statusEl = container.querySelector('.sfx-ll__status');
-      var settingsBtn = container.querySelector('.sfx-ll__settings-btn');
       if (titleEl) {
-        titleEl.textContent = tabId === 'L' ? 'Labels' : tabId === 'C' ? 'Clear Cache' : tabId === 'S' ? 'Auto Save' : (tabId + ' Panel');
+        titleEl.textContent = tabId === 'L' ? 'Live Volume' : tabId === 'C' ? 'Clear Cache' : tabId === 'S' ? 'Auto Save' : (tabId + ' Panel');
       }
       if (statusEl) statusEl.style.display = tabId === 'L' ? '' : 'none';
-      if (settingsBtn) settingsBtn.style.display = tabId === 'L' ? '' : 'none';
       if (tabId !== 'L') setPopoverOpen(false);
     }
     container._setActiveTab = setActiveTab;
@@ -531,26 +522,10 @@
   }
 
   function syncFromHost() {
-    if (syncing) return Promise.resolve(state.selection);
-    var services = getServices();
-    if (!services || !services.bridge || typeof services.bridge.invoke !== 'function') {
-      return Promise.resolve(applySelectionSnapshot({ ok: false, count: 0, reason: 'Bridge unavailable' }, false));
+    if (typeof window !== 'undefined' && window.__sfxLiveVolume && typeof window.__sfxLiveVolume.syncNow === 'function') {
+      return window.__sfxLiveVolume.syncNow();
     }
-    syncing = true;
-    return invokeBridge('timeline.getLabelColor', {})
-      .then(function (res) {
-        syncing = false;
-        if (res && res.host) syncPaletteFromHost(res.host);
-        return applySelectionSnapshot(res, true);
-      })
-      .catch(function (err) {
-        syncing = false;
-        return applySelectionSnapshot({
-          ok: false,
-          count: 0,
-          reason: (err && err.message) ? err.message : 'Host unavailable'
-        }, false);
-      });
+    return Promise.resolve(state.selection);
   }
 
   // ── Color Action & Timeline Application ──
@@ -653,7 +628,7 @@
         if (!document.hidden) syncFromHost();
       });
     }
-    if (!syncTimer && typeof setInterval === 'function') {
+    if (!syncTimer && typeof setInterval === 'function' && !(typeof window !== 'undefined' && window.__sfxLiveVolume)) {
       syncTimer = setInterval(function () {
         if (typeof document !== 'undefined' && document.hidden) return;
         if (container && document.body && document.body.contains(container)) {

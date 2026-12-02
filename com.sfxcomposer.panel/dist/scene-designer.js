@@ -1656,13 +1656,21 @@
       isOpen: function () {
         return panel && panel.classList.contains('is-open');
       },
-      setOpen: setOpen,
+      setOpen: function (open) {
+        if (open && typeof window !== 'undefined' && window.__sfxAuth && typeof window.__sfxAuth.registerModule === 'function') {
+          window.__sfxAuth.registerModule('viz-flow');
+        }
+        return setOpen(open);
+      },
       getState: function () {
         return state;
       },
       runPipeline: runPipeline,
       applyPlan: applyPlan
     };
+    if (typeof window !== 'undefined' && window.__sfxAuth && typeof window.__sfxAuth.registerModule === 'function') {
+      window.__sfxAuth.registerModule('viz-flow');
+    }
   }
 
   function start() {

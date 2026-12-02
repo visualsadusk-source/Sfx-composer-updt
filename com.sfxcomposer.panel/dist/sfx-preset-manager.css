@@ -915,3 +915,77 @@
   border: 1px solid rgba(244, 63, 94, 0.3);
   color: var(--sfx-critical);
 }
+
+/* ── SFX Preset Library 2.0 Additions ── */
+.sfx-pm__import-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(18, 22, 32, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  color: #e5e7eb;
+}
+.sfx-pm__import-bar.is-visible { display: flex; }
+.sfx-pm__import-bar.is-error {
+  background: rgba(55, 20, 24, 0.94);
+  border-bottom-color: rgba(248, 113, 113, 0.35);
+}
+.sfx-pm__import-info { min-width: 0; flex: 1; }
+.sfx-pm__import-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sfx-pm__import-detail { font-size: 10px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sfx-pm__import-bar.is-error .sfx-pm__import-detail { color: #fca5a5; }
+.sfx-pm__import-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+.sfx-pm__fav-btn {
+  background: transparent;
+  border: none;
+  color: var(--sfx-text-muted, #71717a);
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 13px;
+  line-height: 1;
+}
+.sfx-pm__fav-btn.is-fav { color: #f59e0b; }
+
+.sfx-pm__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sfx-pm__tag {
+  font-size: 9.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #9ca3af;
+}
+
+.sfx-pm__scope-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sfx-pm__step-status {
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.3);
+  color: #93c5fd;
+  margin-top: 6px;
+}
+.sfx-pm__step-status.is-error {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+}
+.sfx-pm__step-status.is-ok {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+}

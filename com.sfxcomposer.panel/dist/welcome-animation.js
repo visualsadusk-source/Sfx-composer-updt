@@ -31,7 +31,7 @@
 
   var STORAGE_KEY_ONBOARDING = 'sfx_onboarding_completed';
   var STORAGE_KEY_SESSION_LAUNCHED = 'sfx_session_launched';
-  var VERSION = '2.2.1';
+  var VERSION = '2.2.3';
 
   // Node helper resolver
   function getNodeModule(name) {

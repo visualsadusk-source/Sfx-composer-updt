@@ -17,7 +17,7 @@
         if (typeof window.require === 'function') return window.require;
       }
       if (typeof require === 'function') return require;
-    } catch (e) {}
+    } catch (e) { }
     return null;
   }
 
@@ -35,7 +35,7 @@
     try {
       if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
       if (!fs.existsSync(modelsDir)) fs.mkdirSync(modelsDir, { recursive: true });
-    } catch (e) {}
+    } catch (e) { }
 
     return {
       path: path,
@@ -82,18 +82,25 @@
         try {
           var proc = cp.spawn(candidate, ['--version'], { windowsHide: true });
           var out = '';
+          var stepDone = false;
           if (proc.stdout) proc.stdout.on('data', function (d) { out += d.toString(); });
           var timer = setTimeout(function () {
-            try { proc.kill(); } catch (e) {}
+            if (stepDone) return;
+            stepDone = true;
+            try { proc.kill(); } catch (e) { }
             checkNext();
           }, 1200);
 
           proc.on('error', function () {
+            if (stepDone) return;
+            stepDone = true;
             clearTimeout(timer);
             checkNext();
           });
 
           proc.on('close', function (code) {
+            if (stepDone) return;
+            stepDone = true;
             clearTimeout(timer);
             if (code === 0 && /python/i.test(out)) {
               cachedPythonPath = candidate;
@@ -144,16 +151,50 @@
     }
 
     return findPythonExecutable().then(function (pyPath) {
+      if (!pyPath) {
+        return {
+          ok: true,
+          mode: 'webaudio',
+          hasPython: false,
+          python: false,
+          note: 'Python not found; using Web Audio Local DSP mode.'
+        };
+      }
       var cp = req('child_process');
       var scriptPath = getEngineScriptPath();
 
       return new Promise(function (resolve) {
-        var proc = cp.spawn(pyPath, [scriptPath, '--check-deps']);
+        var settled = false;
+        function finish(val) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(depTimer);
+          resolve(val);
+        }
+        var proc;
+        try {
+          proc = cp.spawn(pyPath, [scriptPath, '--check-deps'], { windowsHide: true });
+        } catch (spawnErr) {
+          resolve({
+            ok: false,
+            error: spawnErr && spawnErr.message ? spawnErr.message : 'Failed to spawn Python.',
+            pyPath: pyPath
+          });
+          return;
+        }
         var out = '';
         var err = '';
+        var depTimer = setTimeout(function () {
+          try { proc.kill(); } catch (e) { }
+          finish({
+            ok: false,
+            error: 'Timed out while checking Python dependencies.',
+            pyPath: pyPath
+          });
+        }, 5000);
 
-        proc.stdout.on('data', function (d) { out += d.toString(); });
-        proc.stderr.on('data', function (d) { err += d.toString(); });
+        if (proc.stdout) proc.stdout.on('data', function (d) { out += d.toString(); });
+        if (proc.stderr) proc.stderr.on('data', function (d) { err += d.toString(); });
 
         proc.on('close', function (code) {
           if (code === 0) {
@@ -164,11 +205,11 @@
               parsed.numpy = !!(parsed.dependencies && parsed.dependencies.numpy);
               parsed.scipy = !!(parsed.dependencies && parsed.dependencies.scipy);
               cachedDeps = parsed;
-              resolve(parsed);
+              finish(parsed);
               return;
-            } catch (e) {}
+            } catch (e) { }
           }
-          resolve({
+          finish({
             ok: false,
             error: err || 'Could not verify Python dependencies.',
             pyPath: pyPath
@@ -176,7 +217,7 @@
         });
 
         proc.on('error', function (e) {
-          resolve({
+          finish({
             ok: false,
             error: e.message,
             pyPath: pyPath
@@ -189,8 +230,9 @@
   function cancelEnhancement() {
     if (activeProcess) {
       try {
+        activeProcess.__sfxCancelled = true;
         activeProcess.kill('SIGTERM');
-      } catch (e) {}
+      } catch (e) { }
       activeProcess = null;
       return true;
     }
@@ -213,10 +255,10 @@
             if (now - stat.mtimeMs > maxAgeMs) {
               sys.fs.unlinkSync(fp);
             }
-          } catch (e) {}
+          } catch (e) { }
         }
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 
   /**
@@ -244,10 +286,22 @@
     }
     return sys.fs.promises.readFile(inputPath).then(function (nodeBuf) {
       var ab = nodeBuf.buffer.slice(nodeBuf.byteOffset, nodeBuf.byteOffset + nodeBuf.byteLength);
-      var ctx = new AC();
+      var sharedCtx = (global.__sfxAudioContext && typeof global.__sfxAudioContext.getAudioCtx === 'function')
+        ? global.__sfxAudioContext.getAudioCtx()
+        : null;
+      var ownsCtx = !sharedCtx;
+      var ctx = sharedCtx || new AC();
       return new Promise(function (resolve, reject) {
+        var settled = false;
+        function cleanup() {
+          if (ownsCtx) {
+            try { if (typeof ctx.close === 'function') ctx.close(); } catch (e) { }
+          }
+        }
         ctx.decodeAudioData(ab, function (decoded) {
-          try { if (typeof ctx.close === 'function') ctx.close(); } catch (e) {}
+          if (settled) return;
+          settled = true;
+          cleanup();
           if (decodedBufferCache.size >= 12) {
             var firstKey = decodedBufferCache.keys().next().value;
             if (firstKey !== undefined) decodedBufferCache.delete(firstKey);
@@ -255,7 +309,9 @@
           decodedBufferCache.set(norm, decoded);
           resolve(decoded);
         }, function (err) {
-          try { if (typeof ctx.close === 'function') ctx.close(); } catch (e) {}
+          if (settled) return;
+          settled = true;
+          cleanup();
           reject(new Error('Unsupported or corrupted audio format: ' + (err && err.message ? err.message : inputPath)));
         });
       });
@@ -292,7 +348,7 @@
     var params = options.params || options || {};
     var startSec = options.startSec != null ? options.startSec : null;
     var endSec = options.endSec != null ? options.endSec : null;
-    var onProgress = typeof options.onProgress === 'function' ? options.onProgress : function () {};
+    var onProgress = typeof options.onProgress === 'function' ? options.onProgress : function () { };
 
     var sys = getSystemPaths();
     if (!sys || !inputPath) {
@@ -343,8 +399,18 @@
         var stderrData = '';
         var lastCompletedResult = null;
         var lineBuffer = '';
+        var settled = false;
 
-        proc.stdout.on('data', function (chunk) {
+        var execTimeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 90000;
+        var execTimer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          if (activeProcess === proc) activeProcess = null;
+          try { proc.kill('SIGTERM'); } catch (e) { }
+          runDspOrDecodeFallback(audioBuffer, params, inputPath, outputPath, sys, onProgress).then(resolve, reject);
+        }, execTimeoutMs);
+
+        if (proc.stdout) proc.stdout.on('data', function (chunk) {
           lineBuffer += chunk.toString();
           var lines = lineBuffer.split('\n');
           lineBuffer = lines.pop(); // keep partial
@@ -364,12 +430,19 @@
           });
         });
 
-        proc.stderr.on('data', function (chunk) {
+        if (proc.stderr) proc.stderr.on('data', function (chunk) {
           stderrData += chunk.toString();
         });
 
         proc.on('close', function (code) {
-          activeProcess = null;
+          clearTimeout(execTimer);
+          if (activeProcess === proc) activeProcess = null;
+          if (settled) return;
+          settled = true;
+          if (proc.__sfxCancelled) {
+            reject(new Error('Enhancement cancelled.'));
+            return;
+          }
           if (code === 0) {
             if (lastCompletedResult) {
               if (!lastCompletedResult.metrics) {
@@ -416,7 +489,14 @@
         });
 
         proc.on('error', function () {
-          activeProcess = null;
+          clearTimeout(execTimer);
+          if (activeProcess === proc) activeProcess = null;
+          if (settled) return;
+          settled = true;
+          if (proc.__sfxCancelled) {
+            reject(new Error('Enhancement cancelled.'));
+            return;
+          }
           runDspOrDecodeFallback(audioBuffer, params, inputPath, outputPath, sys, onProgress).then(resolve, reject);
         });
       });
@@ -485,37 +565,44 @@
     return enhanceBufferDSP(audioBuffer, params).then(function (enhancedBuf) {
       onProgress({ progress: 85, stage: 'Finalizing enhanced audio…', status: 'processing' });
       var outPath = outputPath;
+      var writePromise = Promise.resolve();
       if (sys) {
         if (!outPath) {
           outPath = sys.path.join(sys.tempDir, 'enhanced_dsp_' + Date.now() + '.wav');
         }
         var wavBytes = bufferToWavBytes(enhancedBuf);
-        sys.fs.writeFileSync(outPath, Buffer.from(wavBytes));
-      }
-      var afterStats = computeBufferStats(enhancedBuf);
-      var nr = params.noiseReduction != null ? Number(params.noiseReduction) : 0.80;
-      var nrDb = Math.max(4.0, nr * 14.0);
-      var result = {
-        ok: true,
-        status: 'completed',
-        engine: 'Web Audio Local DSP',
-        outputPath: outPath || '',
-        inputPath: inputPath || '',
-        enhancedBuffer: enhancedBuf,
-        duration: enhancedBuf.duration,
-        metrics: {
-          noiseReductionDb: nrDb,
-          beforeNoiseFloorDb: Math.min(-32.0, beforeStats.lufs - 18.0),
-          afterNoiseFloorDb: Math.min(-52.0, afterStats.lufs - 26.0),
-          beforeLufs: beforeStats.lufs,
-          afterLufs: afterStats.lufs,
-          beforePeakDb: beforeStats.peakDb,
-          afterPeakDb: afterStats.peakDb,
-          durationDeltaSec: Math.abs(enhancedBuf.duration - audioBuffer.duration)
+        if (sys.fs.promises && typeof sys.fs.promises.writeFile === 'function') {
+          writePromise = sys.fs.promises.writeFile(outPath, Buffer.from(wavBytes));
+        } else {
+          sys.fs.writeFileSync(outPath, Buffer.from(wavBytes));
         }
-      };
-      onProgress({ progress: 100, stage: 'Complete', status: 'completed' });
-      return result;
+      }
+      return writePromise.then(function () {
+        var afterStats = computeBufferStats(enhancedBuf);
+        var nr = params.noiseReduction != null ? Number(params.noiseReduction) : 0.80;
+        var nrDb = Math.max(4.0, nr * 14.0);
+        var result = {
+          ok: true,
+          status: 'completed',
+          engine: 'Web Audio Local DSP',
+          outputPath: outPath || '',
+          inputPath: inputPath || '',
+          enhancedBuffer: enhancedBuf,
+          duration: enhancedBuf.duration,
+          metrics: {
+            noiseReductionDb: nrDb,
+            beforeNoiseFloorDb: Math.min(-32.0, beforeStats.lufs - 18.0),
+            afterNoiseFloorDb: Math.min(-52.0, afterStats.lufs - 26.0),
+            beforeLufs: beforeStats.lufs,
+            afterLufs: afterStats.lufs,
+            beforePeakDb: beforeStats.peakDb,
+            afterPeakDb: afterStats.peakDb,
+            durationDeltaSec: Math.abs(enhancedBuf.duration - audioBuffer.duration)
+          }
+        };
+        onProgress({ progress: 100, stage: 'Complete', status: 'completed' });
+        return result;
+      });
     });
   }
 
@@ -715,7 +802,7 @@
               })
             };
           }
-        } catch (e) {}
+        } catch (e) { }
         if (options.requireOllama) {
           throw new Error('Ollama returned an invalid JSON response.');
         }

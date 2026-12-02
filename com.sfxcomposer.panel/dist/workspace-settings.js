@@ -255,7 +255,7 @@
       var st = upd.getState();
       if (st && st.installedVersion) return st.installedVersion;
     }
-    return '2.2.2';
+    return '2.2.3';
   }
 
   function sanitizeText(str) {
@@ -848,17 +848,25 @@
   applyDisplayMode(settings.displayMode);
 
   if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+    var dmRafPending = false;
     var dmObserver = new MutationObserver(function () {
-      mountSettingsDisplayMode();
-    });
-    if (document.body) {
-      mountSettingsDisplayMode();
-      dmObserver.observe(document.body, { childList: true, subtree: true });
-    } else if (typeof document.addEventListener === 'function') {
-      document.addEventListener('DOMContentLoaded', function () {
+      if (dmRafPending) return;
+      dmRafPending = true;
+      var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 16); };
+      raf(function () {
+        dmRafPending = false;
         mountSettingsDisplayMode();
-        if (document.body) dmObserver.observe(document.body, { childList: true, subtree: true });
       });
+    });
+    var attachDmObs = function () {
+      mountSettingsDisplayMode();
+      var target = (typeof document.getElementById === 'function' && document.getElementById('root')) || document.body;
+      if (target) dmObserver.observe(target, { childList: true });
+    };
+    if (document.body) {
+      attachDmObs();
+    } else if (typeof document.addEventListener === 'function') {
+      document.addEventListener('DOMContentLoaded', attachDmObs);
     }
   }
 

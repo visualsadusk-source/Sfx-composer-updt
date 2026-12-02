@@ -44,7 +44,7 @@
     { id: 'browser', label: 'Browser', icon: ICON.globe, title: 'Built-in browser, downloads and import', api: function () { return window.__sfxBrowserTab ? { isOpen: window.__sfxBrowserTab.isOpen, setOpen: function (v) { v ? window.__sfxBrowserTab.open() : window.__sfxBrowserTab.close(); } } : null; } },
     { id: 'ai', label: 'AI SFX', icon: ICON.sparkle, title: 'AI SFX Assistant (local AI)', api: function () { return window.__sfxAiAssistant || null; } },
     { id: 'downloader', label: 'Downloader', icon: ICON.cloudDownload, title: 'Online Downloader — Media & Audio download manager', api: function () { return window.__sfxDownloader || null; } },
-    { id: 'presets', label: 'Presets', icon: ICON.presets, title: 'SFX Timeline Preset Manager — Save, export, and restore SFX arrangements', api: function () { return window.__sfxPresetManager || null; } },
+    { id: 'presets', label: 'Presets', icon: ICON.presets, title: 'SFX Preset Library — Save, export, and restore SFX arrangements', api: function () { return window.__sfxPresetManager || null; } },
     { id: 'bgm', label: 'BGM Flow', icon: ICON.music, title: 'Background music start and end transitions', api: function () { return window.__sfxBgmFlow || null; } },
     { id: 'analytics', label: 'Analytics', icon: ICON.chart, title: 'Usage analytics (local only)', api: function () { return window.__sfxAnalytics || null; } },
     { id: 'scene', label: 'Scene AI', icon: ICON.film, title: 'Local Scene Sound Designer', featureFlag: 'sceneAI', api: function () { return window.__sfxSceneDesigner || null; } },
@@ -424,9 +424,11 @@
       }
     }, true);
 
-    // Observe Settings view opening/closing to update UI state
+    // Observe Settings view opening/closing on #root (avoid document.body subtree:true)
     if (typeof MutationObserver !== 'undefined') {
-      var settingsObserver = new MutationObserver(function () {
+      var settingsRafPending = false;
+      var syncSettingsState = function () {
+        settingsRafPending = false;
         var open = isSettingsOpen();
         var profBtn = document.querySelector('.sfx-profile');
         if (open) {
@@ -442,13 +444,21 @@
             profBtn.setAttribute('aria-expanded', 'false');
           }
         }
+      };
+      var settingsObserver = new MutationObserver(function () {
+        if (settingsRafPending) return;
+        settingsRafPending = true;
+        var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 16); };
+        raf(syncSettingsState);
       });
+      var attachSettingsObs = function () {
+        var target = document.getElementById('root') || document.body;
+        if (target) settingsObserver.observe(target, { childList: true });
+      };
       if (document.body) {
-        settingsObserver.observe(document.body, { childList: true, subtree: true });
+        attachSettingsObs();
       } else {
-        document.addEventListener('DOMContentLoaded', function () {
-          if (document.body) settingsObserver.observe(document.body, { childList: true, subtree: true });
-        });
+        document.addEventListener('DOMContentLoaded', attachSettingsObs);
       }
     }
   }

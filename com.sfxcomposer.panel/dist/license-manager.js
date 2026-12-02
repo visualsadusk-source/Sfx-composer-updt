@@ -484,6 +484,124 @@
 
   window.__sfxLicense = LicenseManager;
 
+  // ── Unified Global Auto-Authentication Bridge (window.__sfxAuth) ──
+  var TOKEN_REFRESH_THRESHOLD_MS = 12 * 60 * 60 * 1000; // 12 hours
+  var refreshInFlight = null;
+
+  function buildPublicSession() {
+    var st = LicenseManager.getStatus();
+    var sess = LicenseManager._session;
+    return {
+      authenticated: !!(st.isActivated || LicenseManager.isActivated()),
+      status: st.status,
+      email: st.email || '',
+      licenseType: st.licenseType || 'SFX Composer Pro',
+      deviceId: st.deviceId || '',
+      lastVerifiedAt: st.lastVerifiedAt || null,
+      expiresAt: sess && sess.lastVerifiedAt
+        ? new Date(new Date(sess.lastVerifiedAt).getTime() + OFFLINE_GRACE_MS).toISOString()
+        : null
+    };
+  }
+
+  function emitAuthChange() {
+    var pub = buildPublicSession();
+    if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('sfx-auth-changed', { detail: pub }));
+      } catch (e) {}
+    }
+    return pub;
+  }
+
+  var AuthBridge = {
+    getSession: function () {
+      if (!LicenseManager._initialized) LicenseManager.init();
+      return buildPublicSession();
+    },
+
+    isAuthenticated: function () {
+      if (!LicenseManager._initialized) LicenseManager.init();
+      return !!LicenseManager.isActivated();
+    },
+
+    refreshSession: function () {
+      if (!LicenseManager._initialized) LicenseManager.init();
+      if (!LicenseManager._session) {
+        return Promise.resolve({ ok: false, authenticated: false, status: 'unactivated' });
+      }
+      if (refreshInFlight) return refreshInFlight;
+      refreshInFlight = Promise.resolve(LicenseManager.verify())
+        .then(function () {
+          refreshInFlight = null;
+          var pub = emitAuthChange();
+          return { ok: pub.authenticated, authenticated: pub.authenticated, session: pub };
+        })
+        .catch(function () {
+          refreshInFlight = null;
+          var pub = buildPublicSession();
+          return { ok: pub.authenticated, authenticated: pub.authenticated, session: pub };
+        });
+      return refreshInFlight;
+    },
+
+    ensureAuthenticated: function (options) {
+      options = options || {};
+      if (!LicenseManager._initialized) LicenseManager.init();
+      var pub = buildPublicSession();
+      if (pub.authenticated) {
+        var lastMs = pub.lastVerifiedAt ? new Date(pub.lastVerifiedAt).getTime() : 0;
+        if (!lastMs || (Date.now() - lastMs) > TOKEN_REFRESH_THRESHOLD_MS) {
+          AuthBridge.refreshSession();
+        }
+        return Promise.resolve({ ok: true, session: pub });
+      }
+      if (options.prompt !== false && typeof window !== 'undefined' && window.__sfxLicenseUI && typeof window.__sfxLicenseUI.openModal === 'function') {
+        try { window.__sfxLicenseUI.openModal(); } catch (e) {}
+      }
+      return Promise.resolve({ ok: false, reason: 'auth-required', session: pub });
+    },
+
+    subscribe: function (fn) {
+      if (typeof fn !== 'function') return function () {};
+      return LicenseManager.subscribe(function () {
+        fn(buildPublicSession());
+      });
+    },
+
+    registerModule: function (moduleName) {
+      if (!LicenseManager._initialized) LicenseManager.init();
+      var pub = buildPublicSession();
+      if (pub.authenticated) {
+        var lastMs = pub.lastVerifiedAt ? new Date(pub.lastVerifiedAt).getTime() : 0;
+        if (!lastMs || (Date.now() - lastMs) > TOKEN_REFRESH_THRESHOLD_MS) {
+          AuthBridge.refreshSession();
+        }
+      }
+      return pub;
+    }
+  };
+
+  window.__sfxAuth = AuthBridge;
+
+  // Cross-window / popup session synchronization via localStorage 'storage' event
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', function (evt) {
+      if (!evt || evt.key !== STORAGE_KEY_SESSION) return;
+      var cached = readCredentials();
+      if (cached && cached.activationToken && cached.email) {
+        LicenseManager._session = cached;
+        LicenseManager._status = 'active';
+      } else {
+        LicenseManager._session = null;
+        LicenseManager._status = 'unactivated';
+      }
+      LicenseManager._emitChange();
+      emitAuthChange();
+    });
+    window.addEventListener('sfx-license-changed', emitAuthChange);
+  }
+
   // Run on startup
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
