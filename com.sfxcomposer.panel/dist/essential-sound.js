@@ -52,13 +52,19 @@
     return null;
   }
 
+  var MAX_DECODE_BYTES = 128 * 1024 * 1024;
   function getCtx() {
+    if (typeof window !== 'undefined' && window.__sfxAudioContext && typeof window.__sfxAudioContext.getAudioCtx === 'function') {
+      var shared = window.__sfxAudioContext.getAudioCtx();
+      if (shared) return shared;
+    }
+    if (audioCtx && audioCtx.state === 'closed') audioCtx = null;
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) throw new Error('Web Audio API is not available.');
       audioCtx = new AC();
     }
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
     return audioCtx;
   }
 
@@ -78,12 +84,20 @@
     var req = nodeRequire();
     if (!req) return Promise.reject(new Error('No file access'));
     var fs = req('fs');
-    var buf = fs.readFileSync(path);
-    var ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-    var ctx = getCtx();
-    return new Promise(function (resolve, reject) {
-      ctx.decodeAudioData(ab.slice(0), resolve, function () {
-        reject(new Error('Could not decode audio'));
+    var statP = fs.promises && typeof fs.promises.stat === 'function'
+      ? fs.promises.stat(path)
+      : new Promise(function (res, rej) { fs.stat(path, function (e, st) { e ? rej(e) : res(st); }); });
+    return statP.then(function (st) {
+      if (st && st.size > MAX_DECODE_BYTES) throw new Error('Audio file exceeds 128 MB preview decode limit.');
+      if (fs.promises && typeof fs.promises.readFile === 'function') return fs.promises.readFile(path);
+      return new Promise(function (res, rej) { fs.readFile(path, function (e, d) { e ? rej(e) : res(d); }); });
+    }).then(function (buf) {
+      var ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+      var ctx = getCtx();
+      return new Promise(function (resolve, reject) {
+        ctx.decodeAudioData(ab, resolve, function () {
+          reject(new Error('Could not decode audio'));
+        });
       });
     });
   }
@@ -106,25 +120,27 @@
     var frames = src.length;
     var out = ctx.createBuffer(src.numberOfChannels, frames, src.sampleRate);
     var gain = dbToLin(params.gainDb);
+    var peak = measurePeak(src);
     if (params.normalize) {
-      var peak = measurePeak(src);
       if (peak > 1e-9) gain *= dbToLin(params.targetDb) / peak;
     }
-    var peakCheck = measurePeak(src) * gain;
+    var peakCheck = peak * gain;
     if (peakCheck > 1) gain /= peakCheck;
     var fadeInN = Math.min(frames, Math.floor((params.fadeIn || 0) * src.sampleRate));
     var fadeOutN = Math.min(frames, Math.floor((params.fadeOut || 0) * src.sampleRate));
     var hp = Number(params.highpass) || 0;
+    var hpAlpha = hp > 0 ? Math.exp((-2 * Math.PI * hp) / src.sampleRate) : 0;
     var clarity = Number(params.clarity) || 0;
     for (var c = 0; c < src.numberOfChannels; c++) {
       var input = src.getChannelData(c);
       var output = out.getChannelData(c);
       var hpState = 0;
+      var prevIn = 0;
       for (var i = 0; i < frames; i++) {
         var s = input[i];
         if (hp > 0) {
-          var alpha = Math.exp((-2 * Math.PI * hp) / src.sampleRate);
-          hpState = alpha * (hpState + s - (i > 0 ? input[i - 1] : 0));
+          hpState = hpAlpha * (hpState + s - prevIn);
+          prevIn = s;
           s = s - hpState;
         }
         if (clarity > 0) s = s + clarity * 0.3 * Math.tanh(s * 2.5);
@@ -407,9 +423,18 @@
 
   if (typeof window !== 'undefined' && window.__sfxAudioContext) {
     window.__sfxAudioContext.subscribe(function (event, sel) {
+      if (!mountedEl) return;
       if (event === 'selection-changed' && sel && sel.filePath && sel.sourceModule !== 'essential-sound') {
         if (!state.file || state.file.path !== sel.filePath) {
-          bindFile({ path: sel.filePath, name: sel.fileName, duration: sel.duration });
+          if (sel.buffer) {
+            stopPlay();
+            state.file = { path: sel.filePath, name: sel.fileName, duration: sel.duration };
+            state.buffer = sel.buffer;
+            currentPath = sel.filePath;
+            setCategory(guessCategory(sel.fileName));
+          } else {
+            bindFile({ path: sel.filePath, name: sel.fileName, duration: sel.duration });
+          }
         }
       }
     });

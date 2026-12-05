@@ -369,14 +369,21 @@
 
   // Watch for Settings view opening
   function observeSettings() {
+    var rafPending = false;
     var observer = new MutationObserver(function () {
-      var settingsBody = document.querySelector('.sfx-settings__body');
-      if (settingsBody && !settingsBody.querySelector('.sfx-license-section')) {
-        injectSettingsSection(settingsBody);
-      }
+      if (rafPending) return;
+      rafPending = true;
+      var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 32); };
+      raf(function () {
+        rafPending = false;
+        var settingsBody = document.querySelector('.sfx-settings__body');
+        if (settingsBody && !settingsBody.querySelector('.sfx-license-section')) {
+          injectSettingsSection(settingsBody);
+        }
+      });
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
   }
 
   // Check gate on boot

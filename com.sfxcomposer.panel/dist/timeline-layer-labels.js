@@ -611,10 +611,18 @@
   function start() {
     attach();
     syncFromHost();
+    var attachRafPending = false;
     observer = new MutationObserver(function () {
-      attach();
+      if (container && document.body && document.body.contains(container)) return;
+      if (attachRafPending) return;
+      attachRafPending = true;
+      var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 32); };
+      raf(function () {
+        attachRafPending = false;
+        attach();
+      });
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('resize', attach);
       window.addEventListener('focus', syncFromHost);

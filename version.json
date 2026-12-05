@@ -1,28 +1,29 @@
 {
   "product": "SFX Composer",
   "extension_id": "com.sfxcomposer.panel",
-  "latest_version": "2.2.4",
+  "latest_version": "2.2.5",
   "minimum_version": "2.0.0",
-  "release_date": "2026-12-05",
+  "release_date": "2026-12-06",
   "mandatory": false,
-  "release_notes_url": "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.4",
+  "release_notes_url": "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.5",
   "changelog": [
-    "Embedded Browser Keyboard Fix: Registered Adobe CEP key events interest (Backspace, Delete, Enter, Escape, Space, Arrows, Ctrl/Cmd+A/C/V/X/Z), added reliable clipboard paste forwarding, fixed Escape closing the browser tab while typing, and added automatic keyboard focus recovery.",
-    "Separated Live Timeline Volume (Premiere Pro & After Effects) from SFX Library Preview Gain with smooth pointer-captured rotary knob interaction.",
-    "Centered Floating Notification & Update Center with automatic new-message opening, persistent Mark as Read, and independent Product Updates checks.",
-    "Hardware-bound 72-hour trial security (ECDSA P-256 device proof + single-use nonces) and cryptographic release integrity verification."
+    "Major Performance & Stability Recovery: Wired Audio Tool decode & waveform LRU caching with 64 MB PCM byte budgets and 128 MB OOM guards, 34x faster strided waveform peak extraction, surgical DOM progress updates, and unified shared AudioContext.",
+    "Analytics Optimization: Replaced O(N) favorite/library scans with O(1) Map indexing (20.7x faster), added 32 MB PCM cache budget + 64 MB preview guard, and capped startup timers.",
+    "Global Responsiveness: Removed eager 1.8 MB lazy-module startup preloading, coalesced all global MutationObservers via requestAnimationFrame, and eliminated background Essential Sound sync disk reads when unmounted.",
+    "Full Adobe After Effects Compatibility (2019-2027+): Added native AE project.usedPaths, timeline.scanAudio, and sfx.replaceSelected (layer.replaceSource with undo group & Audio Levels) alongside Premiere Pro support.",
+    "Includes Embedded Browser keyboard/shortcut/paste fixes, Hardware-Bound 72h Trial security, Live Timeline Volume separation, and Centered Notification & Update Center."
   ],
   "downloads": {
     "windows": {
-      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.4.zxp",
-      "sha256": "7bf3d22e90d34ad6889a7c9a36f2c3ff1759f27575d753d284c32e998d47c48e",
-      "size_bytes": 2831277,
+      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.5.zxp",
+      "sha256": "0747a2816853ac7a8c237ebce2afeaf23d0a6712d11164e73d853b9c48a62b7b",
+      "size_bytes": 2831160,
       "package_type": "zxp"
     },
     "macos": {
-      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.4.zxp",
-      "sha256": "7bf3d22e90d34ad6889a7c9a36f2c3ff1759f27575d753d284c32e998d47c48e",
-      "size_bytes": 2831277,
+      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.5.zxp",
+      "sha256": "0747a2816853ac7a8c237ebce2afeaf23d0a6712d11164e73d853b9c48a62b7b",
+      "size_bytes": 2831160,
       "package_type": "zxp"
     }
   }

@@ -44,15 +44,17 @@
     var id = _origSetIv.apply(window, arguments);
     if (ms === 200 && typeof fn === 'function') {
       window.__sfxAnalyticsMountIvs.push(id);
+      var checkTicks = 0;
       var checkClear = _origSetIv(function () {
+        checkTicks++;
         try {
           var nav = typeof document !== 'undefined' && document.querySelector && document.querySelector('.sfx-shell__nav');
-          if (nav && nav.children && nav.children.length > 0) {
+          if ((nav && nav.children && nav.children.length > 0) || checkTicks >= 40) {
             _origClearIv(id);
             _origClearIv(checkClear);
             window.__sfxAnalyticsMountCleared = true;
           }
-        } catch (e) {}
+        } catch (e) { if (checkTicks >= 40) _origClearIv(checkClear); }
       }, 250);
     }
     return id;
@@ -156,10 +158,14 @@
   /* ========================================================================
    * 1. FAST CACHED SFX PREVIEW (Web Audio Buffer LRU Cache + Preloading)
    * ======================================================================== */
-  var MAX_BUFFER_CACHE = 32;
+  var MAX_BUFFER_CACHE = 16;
+  var MAX_BUFFER_BYTES = 32 * 1024 * 1024; // 32 MB PCM cap for Analytics previews
+  var MAX_PREVIEW_FILE_BYTES = 64 * 1024 * 1024; // 64 MB OOM guard
   var bufferCache = new Map(); // normPath -> AudioBuffer
+  var bufferCacheBytes = 0;
   var pendingDecodes = new Map(); // normPath -> Promise<AudioBuffer>
   var audioCtx = null;
+  function estBufBytes(b) { return b ? (b.length || 0) * (b.numberOfChannels || 1) * 4 : 0; }
   var activeSource = null;
   var activeFallbackAudio = null;
   var activeFallbackUrl = null;
@@ -196,11 +202,14 @@
     if (audioCtx && audioCtx.state === 'running' && typeof audioCtx.suspend === 'function') {
       try { audioCtx.suspend(); } catch (e) {}
     }
-    while (bufferCache.size > 8) {
+    var targetBytes = 8 * 1024 * 1024;
+    while (bufferCache.size > 4 || bufferCacheBytes > targetBytes) {
       var oldest = bufferCache.keys().next().value;
       if (oldest === undefined) break;
+      bufferCacheBytes -= estBufBytes(bufferCache.get(oldest));
       bufferCache.delete(oldest);
     }
+    if (bufferCacheBytes < 0) bufferCacheBytes = 0;
   }
 
   function stopPreview() {
@@ -220,12 +229,20 @@
   }
 
   function cacheSet(key, buf) {
-    if (bufferCache.has(key)) bufferCache.delete(key);
-    bufferCache.set(key, buf);
-    if (bufferCache.size > MAX_BUFFER_CACHE) {
-      var oldest = bufferCache.keys().next().value;
-      if (oldest !== undefined) bufferCache.delete(oldest);
+    var bytes = estBufBytes(buf);
+    if (bytes > MAX_BUFFER_BYTES) return;
+    if (bufferCache.has(key)) {
+      bufferCacheBytes -= estBufBytes(bufferCache.get(key));
+      bufferCache.delete(key);
     }
+    while (bufferCache.size > 0 && (bufferCache.size >= MAX_BUFFER_CACHE || (bufferCacheBytes + bytes) > MAX_BUFFER_BYTES)) {
+      var oldest = bufferCache.keys().next().value;
+      if (oldest === undefined) break;
+      bufferCacheBytes -= estBufBytes(bufferCache.get(oldest));
+      bufferCache.delete(oldest);
+    }
+    bufferCache.set(key, buf);
+    bufferCacheBytes += bytes;
   }
 
   function loadDecodedBuffer(filePath) {
@@ -245,7 +262,12 @@
       return Promise.reject(new Error('Web Audio or Node fs unavailable'));
     }
 
-    var p = nodeFs.promises.readFile(filePath).then(function (nodeBuf) {
+    var p = nodeFs.promises.stat(filePath).then(function (st) {
+      if (st && st.size > MAX_PREVIEW_FILE_BYTES) {
+        throw new Error('Audio preview exceeds 64 MB limit.');
+      }
+      return nodeFs.promises.readFile(filePath);
+    }).then(function (nodeBuf) {
       var ab = nodeBuf.buffer.slice(nodeBuf.byteOffset, nodeBuf.byteOffset + nodeBuf.byteLength);
       return new Promise(function (resolve, reject) {
         ctx.decodeAudioData(ab, function (decoded) {
@@ -321,21 +343,33 @@
     return s && s.library ? s.library : null;
   }
 
+  var entryIndexRef = null;
+  var entryIndexLen = -1;
+  var entryIndexById = new Map();
+  var entryIndexByPath = new Map();
+
+  function ensureEntryIndex(entries) {
+    if (entryIndexRef === entries && entryIndexLen === entries.length) return;
+    entryIndexRef = entries;
+    entryIndexLen = entries.length;
+    entryIndexById.clear();
+    entryIndexByPath.clear();
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (!e) continue;
+      if (e.id) entryIndexById.set(String(e.id), e);
+      if (e.path) entryIndexByPath.set(normPath(e.path), e);
+    }
+  }
+
   function findLibraryEntry(idOrPath) {
     var lib = getLibraryService();
     if (!lib) return null;
     var entries = lib.entries || (typeof lib.getEntries === 'function' ? lib.getEntries() : []);
     if (!Array.isArray(entries) || !entries.length) return null;
+    ensureEntryIndex(entries);
     var keyStr = String(idOrPath || '');
-    var nKey = normPath(keyStr);
-    for (var i = 0; i < entries.length; i++) {
-      var e = entries[i];
-      if (!e) continue;
-      if (e.id === keyStr || (e.path && normPath(e.path) === nKey)) {
-        return e;
-      }
-    }
-    return null;
+    return entryIndexById.get(keyStr) || entryIndexByPath.get(normPath(keyStr)) || null;
   }
 
   var origIsFav = an.isFavorite;

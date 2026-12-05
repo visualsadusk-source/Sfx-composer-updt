@@ -103,14 +103,26 @@
     });
   }
 
+  var lastExistsPath = '';
+  var lastExistsVal = false;
+  var lastExistsAt = 0;
+  var MAX_DECODE_BYTES = 128 * 1024 * 1024; // 128 MB OOM guard for CEP renderer
+
   function hasValidAudio() {
     if (state.buffer) return true;
     if (state.filePath) {
+      var now = Date.now();
+      if (state.filePath === lastExistsPath && (now - lastExistsAt) < 2500) {
+        return lastExistsVal;
+      }
       var req = getNodeRequire();
       if (req) {
         try {
           var fs = req('fs');
-          return fs.existsSync(state.filePath);
+          lastExistsPath = state.filePath;
+          lastExistsVal = fs.existsSync(state.filePath);
+          lastExistsAt = now;
+          return lastExistsVal;
         } catch (e) { return false; }
       }
       return true; // Browser URL or URI
@@ -199,7 +211,7 @@
 
   function decodeBufferWithCtx(ctx, ab) {
     return new Promise(function (resolve, reject) {
-      ctx.decodeAudioData(ab.slice(0), function (decoded) {
+      ctx.decodeAudioData(ab, function (decoded) {
         if (!decoded || decoded.length <= 0 || decoded.numberOfChannels <= 0) {
           reject(new Error('Decoded audio buffer is empty or corrupted.'));
           return;
@@ -218,6 +230,18 @@
         state.error = msg;
         notify('error', { error: msg });
         reject(new Error(msg));
+      });
+    });
+  }
+
+  function statFileAsync(fs, filePath) {
+    if (fs.promises && typeof fs.promises.stat === 'function') {
+      return fs.promises.stat(filePath);
+    }
+    return new Promise(function (resolve, reject) {
+      fs.stat(filePath, function (err, st) {
+        if (err) reject(err);
+        else resolve(st);
       });
     });
   }
@@ -243,7 +267,12 @@
     var p;
     if (req) {
       var fs = req('fs');
-      p = readFileAsync(fs, state.filePath).then(function (buf) {
+      p = statFileAsync(fs, state.filePath).then(function (st) {
+        if (st && st.size > MAX_DECODE_BYTES) {
+          throw new Error('Audio file exceeds in-memory decode limit (' + Math.round(st.size / (1024 * 1024)) + ' MB > 128 MB). Use Python/offline enhance or a shorter clip.');
+        }
+        return readFileAsync(fs, state.filePath);
+      }).then(function (buf) {
         if (!buf || buf.length === 0) {
           throw new Error('Audio file is empty: ' + state.filePath);
         }
@@ -356,8 +385,15 @@
       var cleanName = (state.fileName || 'source').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 40);
       var outPath = path.join(tmpDir, cleanName + '_ctx_' + Date.now() + '.wav');
       var wavBytes = bufferToWav(audioBuf);
-      fs.writeFileSync(outPath, Buffer.from(wavBytes));
-      return outPath;
+      if (fs.promises && typeof fs.promises.writeFile === 'function') {
+        return fs.promises.writeFile(outPath, Buffer.from(wavBytes)).then(function () { return outPath; });
+      }
+      return new Promise(function (resolve, reject) {
+        fs.writeFile(outPath, Buffer.from(wavBytes), function (err) {
+          if (err) reject(err);
+          else resolve(outPath);
+        });
+      });
     });
   }
 
@@ -511,6 +547,7 @@
   }
 
   var manager = {
+    getAudioCtx: getAudioCtx,
     getSelection: getSelection,
     setSelection: setSelection,
     clearSelection: clearSelection,

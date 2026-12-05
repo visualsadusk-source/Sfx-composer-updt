@@ -20,7 +20,7 @@
     RELEASES_URL: 'https://github.com/visualsadusk-source/Sfx-composer-updt/releases',
     MANIFEST_URL: 'https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/version.json',
     WEBSITE_DOWNLOAD_URL: 'https://sfxcomposer.in/downloads/auto.html',
-    FALLBACK_VERSION: '2.2.4',
+    FALLBACK_VERSION: '2.2.5',
     CHECK_INTERVAL_MS: 4 * 60 * 60 * 1000,   // 4 hours
     REMIND_LATER_MS: 24 * 60 * 60 * 1000,    // 24 hours
     CACHE_TTL_MS: 15 * 60 * 1000,            // 15 minutes cache window for auto checks
@@ -1188,16 +1188,23 @@
 
   function observeSettings() {
     if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || !document.body) return;
+    var rafPending = false;
     var observer = new MutationObserver(function () {
-      var settingsBody = document.querySelector('.sfx-settings__body');
-      if (settingsBody && !settingsBody.querySelector('.sfx-update-section')) {
-        injectSettingsSection(settingsBody);
-      }
-      if (!document.getElementById('sfx-update-status-pill')) {
-        updateHeaderIndicator();
-      }
+      if (rafPending) return;
+      rafPending = true;
+      var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 32); };
+      raf(function () {
+        rafPending = false;
+        var settingsBody = document.querySelector('.sfx-settings__body');
+        if (settingsBody && !settingsBody.querySelector('.sfx-update-section')) {
+          injectSettingsSection(settingsBody);
+        }
+        if (!document.getElementById('sfx-update-status-pill')) {
+          updateHeaderIndicator();
+        }
+      });
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
   }
 
   /* --------------------------------------------------------------------------

@@ -239,25 +239,27 @@
     return false;
   }
 
+  var lastTempCleanAt = 0;
   function cleanOldTempFiles() {
+    var now = Date.now();
+    if (now - lastTempCleanAt < 10 * 60 * 1000) return;
+    lastTempCleanAt = now;
     try {
       var sys = getSystemPaths();
-      if (!sys) return;
-      var files = sys.fs.readdirSync(sys.tempDir);
-      var now = Date.now();
+      if (!sys || !sys.fs || !sys.fs.promises) return;
       var maxAgeMs = 24 * 60 * 60 * 1000; // 24 hours
-
-      files.forEach(function (f) {
-        if (!f.startsWith('test_')) {
-          var fp = sys.path.join(sys.tempDir, f);
-          try {
-            var stat = sys.fs.statSync(fp);
-            if (now - stat.mtimeMs > maxAgeMs) {
-              sys.fs.unlinkSync(fp);
-            }
-          } catch (e) { }
-        }
-      });
+      sys.fs.promises.readdir(sys.tempDir).then(function (files) {
+        files.forEach(function (f) {
+          if (!f.startsWith('test_')) {
+            var fp = sys.path.join(sys.tempDir, f);
+            sys.fs.promises.stat(fp).then(function (stat) {
+              if (now - stat.mtimeMs > maxAgeMs) {
+                return sys.fs.promises.unlink(fp).catch(function () {});
+              }
+            }).catch(function () {});
+          }
+        });
+      }).catch(function () {});
     } catch (e) { }
   }
 
@@ -272,19 +274,32 @@
    *   - onProgress: function ({ progress, stage, status })
    */
   var decodedBufferCache = new Map();
+  var decodedBufferCacheBytes = 0;
+  var MAX_DECODE_CACHE_BYTES = 64 * 1024 * 1024; // 64 MB PCM budget
+  var MAX_DECODE_FILE_BYTES = 128 * 1024 * 1024; // 128 MB file guard
+
+  function estimateAudioBufferBytes(buf) {
+    if (!buf) return 0;
+    return (buf.length || 0) * (buf.numberOfChannels || 1) * 4;
+  }
 
   function decodeFileToAudioBuffer(inputPath, sys) {
     if (!inputPath || !sys || !sys.fs) return Promise.reject(new Error('Audio file unavailable.'));
     var norm = String(inputPath).replace(/\\/g, '/').toLowerCase();
     if (decodedBufferCache.has(norm)) {
-      return Promise.resolve(decodedBufferCache.get(norm));
+      var hit = decodedBufferCache.get(norm);
+      decodedBufferCache.delete(norm);
+      decodedBufferCache.set(norm, hit);
+      return Promise.resolve(hit);
     }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return Promise.reject(new Error('Web Audio API not supported in this host.'));
-    if (!sys.fs.existsSync(inputPath)) {
-      return Promise.reject(new Error('Source audio file not found: ' + inputPath));
-    }
-    return sys.fs.promises.readFile(inputPath).then(function (nodeBuf) {
+    return sys.fs.promises.stat(inputPath).then(function (st) {
+      if (st && st.size > MAX_DECODE_FILE_BYTES) {
+        throw new Error('Source audio file exceeds 128 MB Web Audio decode limit.');
+      }
+      return sys.fs.promises.readFile(inputPath);
+    }).then(function (nodeBuf) {
       var ab = nodeBuf.buffer.slice(nodeBuf.byteOffset, nodeBuf.byteOffset + nodeBuf.byteLength);
       var sharedCtx = (global.__sfxAudioContext && typeof global.__sfxAudioContext.getAudioCtx === 'function')
         ? global.__sfxAudioContext.getAudioCtx()
@@ -302,11 +317,17 @@
           if (settled) return;
           settled = true;
           cleanup();
-          if (decodedBufferCache.size >= 12) {
-            var firstKey = decodedBufferCache.keys().next().value;
-            if (firstKey !== undefined) decodedBufferCache.delete(firstKey);
+          var bBytes = estimateAudioBufferBytes(decoded);
+          if (bBytes <= MAX_DECODE_CACHE_BYTES) {
+            while (decodedBufferCache.size > 0 && (decodedBufferCache.size >= 8 || (decodedBufferCacheBytes + bBytes) > MAX_DECODE_CACHE_BYTES)) {
+              var firstKey = decodedBufferCache.keys().next().value;
+              if (firstKey === undefined) break;
+              decodedBufferCacheBytes -= estimateAudioBufferBytes(decodedBufferCache.get(firstKey));
+              decodedBufferCache.delete(firstKey);
+            }
+            decodedBufferCache.set(norm, decoded);
+            decodedBufferCacheBytes += bBytes;
           }
-          decodedBufferCache.set(norm, decoded);
           resolve(decoded);
         }, function (err) {
           if (settled) return;
@@ -828,19 +849,27 @@
         var after = analyzeAudioBuffer(processedBuf);
         var sys = getSystemPaths();
         var outPath = '';
+        var writeP = Promise.resolve();
         if (sys) {
           outPath = sys.path.join(sys.tempDir, 'autoeq_' + Date.now() + '.wav');
-          sys.fs.writeFileSync(outPath, Buffer.from(bufferToWavBytes(processedBuf)));
+          var wavBuf = Buffer.from(bufferToWavBytes(processedBuf));
+          if (sys.fs.promises && typeof sys.fs.promises.writeFile === 'function') {
+            writeP = sys.fs.promises.writeFile(outPath, wavBuf);
+          } else {
+            sys.fs.writeFileSync(outPath, wavBuf);
+          }
         }
-        return {
-          ok: true,
-          before: diag.analysis,
-          after: after,
-          recommendations: rec,
-          enhancedBuffer: processedBuf,
-          outputPath: outPath,
-          changed: Math.abs(after.lufs - diag.analysis.lufs) > 0.01 || Math.abs(after.peakDb - diag.analysis.peakDb) > 0.01
-        };
+        return writeP.then(function () {
+          return {
+            ok: true,
+            before: diag.analysis,
+            after: after,
+            recommendations: rec,
+            enhancedBuffer: processedBuf,
+            outputPath: outPath,
+            changed: Math.abs(after.lufs - diag.analysis.lufs) > 0.01 || Math.abs(after.peakDb - diag.analysis.peakDb) > 0.01
+          };
+        });
       });
     });
   }

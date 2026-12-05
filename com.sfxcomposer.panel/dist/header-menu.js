@@ -362,7 +362,7 @@
         if (window.__sfxAnnouncements && typeof window.__sfxAnnouncements.fetchAnnouncements === 'function') {
           setTimeout(function () { window.__sfxAnnouncements.fetchAnnouncements(false).catch(function () {}); }, 1500);
         }
-        preloadModulesIdle();
+        // Keep lazy tool modules strictly on-demand via ensureToolLoaded(id) to avoid startup CPU/RAM spikes.
         document.addEventListener('click', function (e) {
           var t = e && e.target;
           if (t && t.closest && t.closest('button') && !(menu && menu.contains && menu.contains(t))) {

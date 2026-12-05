@@ -231,11 +231,18 @@
     bindAudioEngine();
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
+      var pgRafPending = false;
       var obs = new MutationObserver(function () {
-        syncExistingSliders();
-        bindAudioEngine();
+        if (pgRafPending) return;
+        pgRafPending = true;
+        var raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : function (cb) { return setTimeout(cb, 32); };
+        raf(function () {
+          pgRafPending = false;
+          syncExistingSliders();
+          if (!state.boundAudio) bindAudioEngine();
+        });
       });
-      obs.observe(document.body, { childList: true, subtree: true });
+      obs.observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
     }
   }
 

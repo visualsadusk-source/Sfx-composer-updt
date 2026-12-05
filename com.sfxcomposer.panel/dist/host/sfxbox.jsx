@@ -2,7 +2,7 @@
  * SFX Box host runtime — generated file, do not edit.
  *
  * Built from src/host/ by scripts/build-host.mjs.
- * Version 2.2.3
+ * Version 2.2.5
  * Sources: 00-prelude.jsx, 10-json.jsx, 20-premiere.jsx, 30-aftereffects.jsx, 40-dispatch.jsx
  */
 
@@ -5425,6 +5425,134 @@ SFXBox.aftereffects = (function () {
       count: updatedClips.length,
       avgDb: updatedClips.length > 0 ? Math.round((sumDb / updatedClips.length) * 100) / 100 : 0,
       clips: updatedClips
+    };
+  };
+
+  api.usedPaths = function () {
+    var out = [];
+    var seen = {};
+    var truncated = false;
+    var limit = 2000;
+    try {
+      if (typeof app !== 'undefined' && app.project && app.project.items) {
+        var total = app.project.numItems || app.project.items.length || 0;
+        for (var i = 1; i <= total; i += 1) {
+          var item = app.project.item(i);
+          if (!item || !item.mainSource || !item.mainSource.file) continue;
+          var fsPath = String(item.mainSource.file.fsName || item.mainSource.file || '');
+          if (!fsPath) continue;
+          var key = fsPath.toLowerCase();
+          if (seen[key]) continue;
+          seen[key] = true;
+          out.push(fsPath);
+          if (out.length >= limit) {
+            truncated = true;
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return { paths: out, truncated: truncated };
+  };
+
+  api.scanTimelineAudio = function () {
+    var comp = activeComp();
+    if (!comp) {
+      return { present: false, host: 'aftereffects', clips: [], count: 0, reason: 'No active After Effects composition.' };
+    }
+    var clips = [];
+    for (var i = 1; i <= comp.numLayers; i += 1) {
+      var layer = comp.layer(i);
+      if (!layer || !layer.hasAudio) continue;
+      var srcPath = '';
+      try {
+        if (layer.source && layer.source.mainSource && layer.source.mainSource.file) {
+          srcPath = String(layer.source.mainSource.file.fsName || layer.source.mainSource.file || '');
+        }
+      } catch (eSrc) {}
+      var inPt = Number(layer.inPoint || 0);
+      var outPt = Number(layer.outPoint || inPt);
+      clips.push({
+        nodeId: 'ae-layer-' + String(layer.index),
+        name: String(layer.name || 'Audio Layer'),
+        trackIndex: layer.index - 1,
+        trackNumber: layer.index,
+        timelineStart: inPt,
+        startSeconds: inPt,
+        duration: Math.max(0, outPt - inPt),
+        sourceIn: Math.max(0, inPt - Number(layer.startTime || 0)),
+        sourceOut: Math.max(0, outPt - Number(layer.startTime || 0)),
+        sourceMediaPath: srcPath,
+        filePath: srcPath,
+        hasAudio: true,
+        mediaType: 'audio'
+      });
+    }
+    return {
+      present: true,
+      host: 'aftereffects',
+      sequenceName: String(comp.name),
+      clips: clips,
+      count: clips.length
+    };
+  };
+
+  api.replaceSelected = function (params) {
+    params = params || {};
+    var comp = activeComp();
+    if (!comp) {
+      return SFXBox.fail('host/no-active-comp', 'Open an After Effects composition before replacing audio.');
+    }
+    if (!params.path) {
+      return SFXBox.fail('host/file-not-found', 'No replacement audio file path provided.');
+    }
+    var targetLayer = null;
+    var sel = comp.selectedLayers || [];
+    for (var i = 0; i < sel.length; i += 1) {
+      if (sel[i] && sel[i].hasAudio) {
+        targetLayer = sel[i];
+        break;
+      }
+    }
+    if (!targetLayer && params.target && typeof params.target.trackIndex === 'number') {
+      var idx = Math.floor(params.target.trackIndex) + 1;
+      if (idx >= 1 && idx <= comp.numLayers) {
+        targetLayer = comp.layer(idx);
+      }
+    }
+    if (!targetLayer) {
+      return SFXBox.fail('host/no-selection', 'Select an audio layer in the active After Effects composition.');
+    }
+
+    var footage = importOrReuse(params.path);
+    if (!footage) {
+      return SFXBox.fail('host/import-failed', 'Could not import replacement audio file into After Effects.');
+    }
+
+    app.beginUndoGroup('SFX Composer: Replace Selected Audio Layer');
+    try {
+      targetLayer.replaceSource(footage, false);
+      var gainDb = Number(params.gainDb || 0);
+      if (gainDb !== 0) {
+        try {
+          var ag = targetLayer.property('ADBE Audio Group');
+          var lp = ag ? ag.property('ADBE Audio Levels') : null;
+          if (lp) {
+            var clamped = SFXBox.u.clamp(gainDb, -96, 12);
+            lp.setValue([clamped, clamped]);
+          }
+        } catch (eGain) {}
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+
+    return {
+      ok: true,
+      replaced: true,
+      host: 'aftereffects',
+      layerIndex: targetLayer.index,
+      name: String(targetLayer.name || 'Audio Layer')
     };
   };
 

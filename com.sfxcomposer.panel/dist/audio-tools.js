@@ -114,12 +114,21 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     }
   }
 
-  // Shared LRU caches for decoded AudioBuffers (max 24) and generated waveform peaks (max 64)
+  // Shared byte-budgeted LRU caches for decoded AudioBuffers (max 12 / 64 MB) and waveform peaks (max 64)
   var bufferCache = new Map();
+  var pendingBufferDecodes = new Map();
   var waveformCache = new Map();
-  var MAX_BUFFERS = 24;
+  var MAX_BUFFERS = 12;
+  var MAX_BUFFER_BYTES = 64 * 1024 * 1024;
+  var MAX_DECODE_BYTES = 128 * 1024 * 1024;
   var MAX_WAVEFORMS = 64;
+  var bufferCacheBytes = 0;
   var sharedAudioCtx = null;
+
+  function estimateBufBytes(buf) {
+    if (!buf) return 0;
+    return (buf.length || 0) * (buf.numberOfChannels || 1) * 4;
+  }
 
   function lruGet(map, key) {
     if (!map.has(key)) return undefined;
@@ -138,10 +147,29 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     }
   }
 
+  function setCachedAudioBuf(k, buf) {
+    if (!buf) return;
+    var bytes = estimateBufBytes(buf);
+    if (bytes > MAX_BUFFER_BYTES) return; // Do not pin oversized buffers in LRU cache
+    if (bufferCache.has(k)) {
+      bufferCacheBytes -= estimateBufBytes(bufferCache.get(k));
+      bufferCache.delete(k);
+    }
+    while (bufferCache.size > 0 && (bufferCache.size >= MAX_BUFFERS || (bufferCacheBytes + bytes) > MAX_BUFFER_BYTES)) {
+      var oldest = bufferCache.keys().next().value;
+      if (oldest === undefined) break;
+      bufferCacheBytes -= estimateBufBytes(bufferCache.get(oldest));
+      bufferCache.delete(oldest);
+    }
+    bufferCache.set(k, buf);
+    bufferCacheBytes += bytes;
+  }
+
   at.getSharedAudioContext = function () {
     if (window.__sfxAudioContext && typeof window.__sfxAudioContext.getAudioCtx === 'function') {
       return window.__sfxAudioContext.getAudioCtx();
     }
+    if (sharedAudioCtx && sharedAudioCtx.state === 'closed') sharedAudioCtx = null;
     if (!sharedAudioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) sharedAudioCtx = new AC();
@@ -156,10 +184,17 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     var k = String(key || '').replace(/\\/g, '/').toLowerCase();
     var hit = lruGet(bufferCache, k);
     if (hit) return Promise.resolve(hit);
-    return Promise.resolve(decodeFn()).then(function (buf) {
-      if (buf) lruSet(bufferCache, k, buf, MAX_BUFFERS);
+    if (pendingBufferDecodes.has(k)) return pendingBufferDecodes.get(k);
+    var p = Promise.resolve().then(decodeFn).then(function (buf) {
+      pendingBufferDecodes.delete(k);
+      if (buf) setCachedAudioBuf(k, buf);
       return buf;
+    }, function (err) {
+      pendingBufferDecodes.delete(k);
+      throw err;
     });
+    pendingBufferDecodes.set(k, p);
+    return p;
   };
 
   at.getCachedWaveform = function (key, computeFn) {
@@ -176,13 +211,18 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
       try { ctx.suspend(); } catch (e) {}
     }
-    while (bufferCache.size > 8) {
-      bufferCache.delete(bufferCache.keys().next().value);
+    var targetBytes = 16 * 1024 * 1024;
+    while (bufferCache.size > 4 || bufferCacheBytes > targetBytes) {
+      var oldest = bufferCache.keys().next().value;
+      if (oldest === undefined) break;
+      bufferCacheBytes -= estimateBufBytes(bufferCache.get(oldest));
+      bufferCache.delete(oldest);
     }
+    if (bufferCacheBytes < 0) bufferCacheBytes = 0;
   };
 
   at.getCacheStats = function () {
-    return { buffers: bufferCache.size, waveforms: waveformCache.size };
+    return { buffers: bufferCache.size, bufferBytes: bufferCacheBytes, waveforms: waveformCache.size, maxDecodeBytes: MAX_DECODE_BYTES };
   };
 
   var origSetMode = at.setMode;
@@ -637,13 +677,15 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     var compute = function () {
       var ch = audioBuffer.getChannelData(0);
       var step = Math.max(1, Math.floor(ch.length / n));
+      var stride = step > 64 ? Math.max(1, Math.floor(step / 64)) : 1;
       var peaks = new Float32Array(n);
       for (var i = 0; i < n; i++) {
         var start = i * step;
         var end = Math.min(ch.length, start + step);
         var max = 0;
-        for (var j = start; j < end; j++) {
-          var v = Math.abs(ch[j]);
+        for (var j = start; j < end; j += stride) {
+          var raw = ch[j];
+          var v = raw < 0 ? -raw : raw;
           if (v > max) max = v;
         }
         peaks[i] = max;
@@ -656,42 +698,55 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     return compute();
   }
 
+  var MAX_DECODE_FILE_BYTES = 128 * 1024 * 1024;
   function decodeFileToBuffer(filePath) {
     if (!filePath) return Promise.resolve(null);
-    var req = typeof window.require === 'function' ? window.require : (typeof require === 'function' ? require : null);
-    if (!req) return Promise.resolve(null);
-    var fs;
-    try { fs = req('fs'); } catch (eFs) { return Promise.resolve(null); }
-    if (!fs || !fs.existsSync(filePath)) return Promise.resolve(null);
-
-    return new Promise(function (resolve) {
-      fs.readFile(filePath, function (err, data) {
-        if (err || !data) return resolve(null);
-        var ctx = typeof at.getSharedAudioContext === 'function' ? at.getSharedAudioContext() : null;
-        if (!ctx || typeof ctx.decodeAudioData !== 'function') {
-          return resolve(null);
-        }
-        var ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-        var resolved = false;
-        function finish(val) {
-          if (resolved) return;
-          resolved = true;
-          resolve(val || null);
-        }
-        try {
-          var p = ctx.decodeAudioData(ab, function (decoded) {
-            finish(decoded);
-          }, function () {
-            finish(null);
-          });
-          if (p && typeof p.then === 'function') {
-            p.then(function (decoded) { finish(decoded); }, function () { finish(null); });
+    var doDecode = function () {
+      var req = (typeof window !== 'undefined' && window.cep_node && typeof window.cep_node.require === 'function')
+        ? window.cep_node.require
+        : (typeof window.require === 'function' ? window.require : (typeof require === 'function' ? require : null));
+      if (!req) return Promise.resolve(null);
+      var fs;
+      try { fs = req('fs'); } catch (eFs) { return Promise.resolve(null); }
+      if (!fs) return Promise.resolve(null);
+      return new Promise(function (resolve) {
+        fs.stat(filePath, function (statErr, st) {
+          if (statErr || !st || st.size <= 0 || st.size > MAX_DECODE_FILE_BYTES) {
+            return resolve(null);
           }
-        } catch (eDec) {
-          finish(null);
-        }
+          fs.readFile(filePath, function (err, data) {
+            if (err || !data) return resolve(null);
+            var ctx = typeof at.getSharedAudioContext === 'function' ? at.getSharedAudioContext() : null;
+            if (!ctx || typeof ctx.decodeAudioData !== 'function') {
+              return resolve(null);
+            }
+            var ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+            var resolved = false;
+            function finish(val) {
+              if (resolved) return;
+              resolved = true;
+              resolve(val || null);
+            }
+            try {
+              var p = ctx.decodeAudioData(ab, function (decoded) {
+                finish(decoded);
+              }, function () {
+                finish(null);
+              });
+              if (p && typeof p.then === 'function') {
+                p.then(function (decoded) { finish(decoded); }, function () { finish(null); });
+              }
+            } catch (eDec) {
+              finish(null);
+            }
+          });
+        });
       });
-    });
+    };
+    if (typeof at.getCachedBuffer === 'function') {
+      return at.getCachedBuffer(filePath, doDecode);
+    }
+    return doDecode();
   }
 
   function loadClipWaveform(clip) {
@@ -702,7 +757,7 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       if (aie2.clipKey !== expectedKey) return null;
       if (buf) {
         aie2.originalBuffer = buf;
-        aie2.originalPeaks = extractPeaksFromBuffer(buf, 140);
+        aie2.originalPeaks = extractPeaksFromBuffer(buf, 140, path + '|140');
         renderAie2();
       }
       return buf;
@@ -1266,7 +1321,17 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
             aie2.progress = aie2.provider === 'ollama' ? Math.max(18, info.progress) : info.progress;
           }
           if (info.stage) aie2.stage = info.stage;
-          renderAie2();
+          var mount = typeof document !== 'undefined' ? document.querySelector('#sfx-audio-tools .sfx-aie2') : null;
+          var fill = mount ? mount.querySelector('.sfx-au__enh-progress-fill') : null;
+          var pctText = mount ? mount.querySelector('.sfx-au__enh-progress-text') : null;
+          var stageEl = mount ? mount.querySelector('.sfx-au__enh-progress-head > span:first-child') : null;
+          if (fill && pctText && stageEl) {
+            fill.style.width = Math.max(2, Math.min(100, aie2.progress)) + '%';
+            pctText.textContent = Math.round(aie2.progress) + '%';
+            stageEl.textContent = aie2.stage || 'Enhancing timeline audio...';
+          } else {
+            renderAie2();
+          }
         }
       };
 
@@ -1430,6 +1495,7 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       window.addEventListener('focus', onWindowFocusDetect);
     }
     aie2.pollTimer = setInterval(function () {
+      if (typeof document !== 'undefined' && document.hidden) return;
       var panel = typeof document !== 'undefined' ? document.getElementById('sfx-audio-tools') : null;
       var mode = panel && typeof panel.getAttribute === 'function' ? panel.getAttribute('data-au-mode') : '';
       if (!at.isOpen() || mode !== 'enhance') {
@@ -1439,7 +1505,7 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       if (!aie2.isEnhancing && !aie2.isApplying) {
         detectTimelineAudio();
       }
-    }, 1200);
+    }, 2500);
     if (aie2.pollTimer && typeof aie2.pollTimer.unref === 'function') {
       aie2.pollTimer.unref();
     }
