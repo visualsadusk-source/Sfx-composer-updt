@@ -297,9 +297,48 @@
       }
     }
 
-    openBtn.addEventListener('click', openOverlay);
+    function registerCepKeyInterest() {
+      try {
+        if (typeof window === 'undefined' || !window.__adobe_cep__ || typeof window.__adobe_cep__.registerKeyEventsInterest !== 'function') {
+          return;
+        }
+        var keys = [];
+        var navCodes = [8, 9, 13, 27, 32, 33, 34, 35, 36, 37, 38, 39, 40, 46];
+        var i;
+        for (i = 0; i < navCodes.length; i++) {
+          keys.push({ keyCode: navCodes[i] });
+          keys.push({ keyCode: navCodes[i], shiftKey: true });
+        }
+        var shortcutCodes = [65, 67, 70, 82, 86, 88, 89, 90]; // A, C, F, R, V, X, Y, Z
+        for (i = 0; i < shortcutCodes.length; i++) {
+          keys.push({ keyCode: shortcutCodes[i], ctrlKey: true });
+          keys.push({ keyCode: shortcutCodes[i], metaKey: true });
+          keys.push({ keyCode: shortcutCodes[i], ctrlKey: true, shiftKey: true });
+          keys.push({ keyCode: shortcutCodes[i], metaKey: true, shiftKey: true });
+        }
+        window.__adobe_cep__.registerKeyEventsInterest(JSON.stringify(keys));
+      } catch (e) {}
+    }
+
+    openBtn.addEventListener('click', function () {
+      registerCepKeyInterest();
+      openOverlay();
+    });
+    registerCepKeyInterest();
+
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && overlay.classList.contains('is-open')) closeOverlay();
+      if (event.key === 'Escape' && overlay.classList.contains('is-open')) {
+        var t = event.target;
+        var isEditable = t && (
+          t === urlInput ||
+          (t.classList && t.classList.contains('sfx-br__kbd')) ||
+          t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable
+        );
+        if (isEditable) return;
+        closeOverlay();
+      }
     });
 
     function setView(view) {
@@ -347,7 +386,14 @@
     urlBar.appendChild(sysBtn);
     urlBar.appendChild(datalist);
     urlInput.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') navigate(false);
+      event.stopPropagation();
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        navigate(false);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        urlInput.blur();
+      }
     });
     urlInput.addEventListener('input', function () {
       if (urlError.style.display !== 'none') showUrlError('');

@@ -30,6 +30,8 @@
     'dist/license-ui.js',
     'dist/live-volume-control.js',
     'dist/preview-gain-control.js',
+    'dist/browser-tab.js',
+    'dist/browser-view.js',
     'dist/sfx-preset-manager.js',
     'dist/library-import-fix.js',
     'dist/update-manager.js',

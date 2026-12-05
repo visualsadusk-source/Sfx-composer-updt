@@ -3,17 +3,17 @@
   "website": "https://sfxcomposer.in/",
   "algorithm": "SHA-256",
   "signatureAlgorithm": "ECDSA-P256-SHA256",
-  "generatedAt": "2026-12-05T14:36:28.103Z",
+  "generatedAt": "2026-12-05T17:58:10.671Z",
   "provenance": {
     "product": "SFX Composer",
     "officialIdentity": "SFX Composer Pro",
     "owner": "SFX Composer",
     "domain": "https://sfxcomposer.in/",
     "copyright": "© 2026 SFX Composer. All rights reserved.",
-    "version": "2.2.3",
-    "buildId": "sfx-pro-2.2.3-20261205-01e88ac",
-    "builtAt": "2026-12-05T14:36:28.103Z",
-    "gitCommit": "01e88ac",
+    "version": "2.2.4",
+    "buildId": "sfx-pro-2.2.4-20261205-5ac84cf",
+    "builtAt": "2026-12-05T17:58:10.671Z",
+    "gitCommit": "5ac84cf",
     "channel": "official"
   },
   "expectedDistScripts": [
@@ -58,10 +58,10 @@
     "dist/workspace-settings.js"
   ],
   "files": {
-    "OWNERSHIP.json": "751b98659050dcc48ba319dd0a116fbe831a92d9e26941b99f4e0bdc1178fee0",
-    "CSXS/manifest.xml": "bfc3c4fff296e41034439f44f7a3e333ab9e176c2e2f3ed4c08845d4c1c44465",
+    "OWNERSHIP.json": "da52a31a52cb1fa120fab749812033852cc2c2ec22b384a6207b20f2ee1e9946",
+    "CSXS/manifest.xml": "9db98a33ab104cf7ec2d72e712026912cd46abb97ca22f6f41e4b38f2f8327d6",
     "dist/index.html": "af7a530f9ebd5e0aa1df99b95acef55a861232d5ec9198eccca1842d47d9e474",
-    "dist/product-identity.js": "b61adda998ebfe26b98a30a08efba01f8a9c59a10ca4eabcb55593f30c9759fe",
+    "dist/product-identity.js": "cd695a267efecbe0ea414c72b2cb664968bf6dead136459ee9748a1c1aeb31e3",
     "dist/adobe-compat.js": "903b9ee04e428c7f63ecd89cbe08bc76dadaa115c2dd3d19e14da0c1195ae54a",
     "dist/supabase-service.js": "b2cdd4a26a3b8b9c5e98280374848f94626e88a40bdf8b2af6f8c8bfd4e6d232",
     "dist/hardware-identity.js": "0d86af5c5b92734de445fab402a8d57b12dbd3cb585ec937d068faa127052903",
@@ -69,9 +69,11 @@
     "dist/license-ui.js": "437424e5e782b9b49b39abb1ce161707119886926dfde64914fc1fee68ed8267",
     "dist/live-volume-control.js": "108aa576e76c00956bb57f40e54bffdfcd4831351b36eef30cc216ab616d4eb4",
     "dist/preview-gain-control.js": "65b73c9b7e4cbfc5070517644ee6d19367fbfab5107556de59e6d588eadfe799",
+    "dist/browser-tab.js": "c3fdf274091b8387dfec0b1b6a08bc7b0c57a614f36615a1e5053cbe4d1d722b",
+    "dist/browser-view.js": "e8761daa3843275b539a4f6195fb8b88e2545c6dd792edbadaed68b71c613d92",
     "dist/sfx-preset-manager.js": "3d054050d9afa9544eeedf973e0bac8b58d1e55270210f17355a4c6cda926762",
     "dist/library-import-fix.js": "bf217095f12c4fbd4d0fe6c80b93b993d73d8abb99307b46f355abafc10b433f",
-    "dist/update-manager.js": "3f7740a2b07de0989608bac5b972c19f4468946629acda703064b1bec8afa51d",
+    "dist/update-manager.js": "09fe5a3f5c79697b369e0d6afd496404ab9297abe7f8c336e23d7d3fb14009d5",
     "dist/notification-center.js": "1c51031ac637142b598796d7c0b0686a5213cf4e65bd977267097d940c8092d8",
     "dist/notification-center.css": "daba44d6bb5fddd8cd037785b03decd696fa2c2bcb98e389580dd2673fb01a59",
     "dist/header-menu.js": "093598c38a8c42c01b986d3fd444ba93f7ef5fabd711408f6f5a697f1a1fbc01",
@@ -79,5 +81,5 @@
     "dist/host/sfxbox.jsx": "6fc3b843c46cb8a236269f43f59243033e5e223003529390fe5613ce8e804913",
     "dist/assets/index-DZrtWpoP.js": "8f4bb2fd08202e2ee8cf9191935b4cfc261170689692f27493b0f5d4ac77226d"
   },
-  "signature": "MEUCIGyBKpEl3YgZNKCQi+bXfkKZQgApxR4iUuZ3YF9MUutjAiEAjj2eM27NRWMQuMQ9r1ISF2YQVPVhTojLNGHuZ5jQwuo="
+  "signature": "MEYCIQCDMjxxxgGi3tCGib63HyEvwIB+u8NplsD7oobW1VTZZgIhAIDdVnYaaLRmDrY2TtHFbvMBq8qTVUfQYgHMFGlMLVl5"
 }

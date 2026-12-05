@@ -394,7 +394,17 @@
       var last = queue[queue.length - 1];
       if (ev.t === 'mouse' && ev.k === 'move' && last && last.t === 'mouse' && last.k === 'move') queue[queue.length - 1] = ev;
       else queue.push(ev);
-      if (!flushTimer) flushTimer = setTimeout(flush, 25);
+      var delay = (ev.t === 'key' || ev.t === 'text') ? 10 : 25;
+      if (!flushTimer) flushTimer = setTimeout(flush, delay);
+    }
+
+    function focusKeyboardSink() {
+      if (!kbd) return;
+      try {
+        kbd.focus({ preventScroll: true });
+      } catch (err) {
+        try { kbd.focus(); } catch (err2) {}
+      }
     }
 
     function pos(e) {
@@ -418,13 +428,14 @@
     live.addEventListener('mousedown', function (e) {
       if (!isDocked() || e.target === kbd) return;
       e.preventDefault();
-      kbd.focus();
+      focusKeyboardSink();
       var p = pos(e);
       push({ t: 'mouse', k: 'down', x: p.x, y: p.y, b: buttonName(e), n: e.detail || 1, m: mods(e) });
       function up(ev) {
         document.removeEventListener('mouseup', up, true);
         var q = pos(ev);
         push({ t: 'mouse', k: 'up', x: q.x, y: q.y, b: buttonName(ev), n: ev.detail || 1, m: mods(ev) });
+        focusKeyboardSink();
       }
       document.addEventListener('mouseup', up, true);
     });
@@ -454,41 +465,133 @@
       { passive: false }
     );
 
-    kbd.addEventListener('keydown', function (e) {
-      if (!isDocked() || e.isComposing) return;
+    var pendingPasteFallbackTimer = null;
+
+    function forwardKeyDown(e) {
+      if (!isDocked() || e.isComposing) return false;
       var m = mods(e);
-      if (NAMED_KEYS[e.key]) {
+      var keyName = e.key || '';
+
+      if (NAMED_KEYS[keyName]) {
         e.preventDefault();
-        push({ t: 'key', k: 'down', key: e.key, m: m });
-      } else if ((e.ctrlKey || e.metaKey) && e.key && e.key.length === 1) {
-        // Shortcuts such as Ctrl+A / Ctrl+C / Ctrl+V go to the page as key presses.
-        e.preventDefault();
-        var key = e.key.toLowerCase();
-        push({ t: 'key', k: 'down', key: key, m: m });
-        push({ t: 'key', k: 'up', key: key, m: m });
+        e.stopPropagation();
+        push({ t: 'key', k: 'down', key: keyName, m: m });
+        return true;
       }
+
+      if ((e.ctrlKey || e.metaKey) && keyName && keyName.length === 1) {
+        var lower = keyName.toLowerCase();
+        e.stopPropagation();
+        if (lower === 'v') {
+          // Allow native paste event to fire on kbd so clipboard text is forwarded reliably;
+          // fall back to Ctrl+V keystroke if paste event doesn't fire within 20ms.
+          if (pendingPasteFallbackTimer) clearTimeout(pendingPasteFallbackTimer);
+          pendingPasteFallbackTimer = setTimeout(function () {
+            pendingPasteFallbackTimer = null;
+            push({ t: 'key', k: 'down', key: 'v', m: m });
+            push({ t: 'key', k: 'up', key: 'v', m: m });
+          }, 20);
+          return true;
+        }
+        // Shortcuts such as Ctrl+A / Ctrl+C / Ctrl+X / Ctrl+Z go to the page as key presses.
+        e.preventDefault();
+        push({ t: 'key', k: 'down', key: lower, m: m });
+        push({ t: 'key', k: 'up', key: lower, m: m });
+        return true;
+      }
+
+      // Prevent printable keys / Space from leaking to Adobe host or plugin global shortcuts
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && keyName.length === 1) {
+        e.stopPropagation();
+        return true;
+      }
+
+      return false;
+    }
+
+    kbd.addEventListener('keydown', function (e) {
+      forwardKeyDown(e);
     });
 
     kbd.addEventListener('keyup', function (e) {
       if (!isDocked() || e.isComposing) return;
       if (NAMED_KEYS[e.key]) {
         e.preventDefault();
+        e.stopPropagation();
         push({ t: 'key', k: 'up', key: e.key, m: mods(e) });
+      }
+    });
+
+    // Reliable clipboard paste forwarding for search boxes, URL fields, and login forms
+    kbd.addEventListener('paste', function (e) {
+      if (!isDocked()) return;
+      if (pendingPasteFallbackTimer) {
+        clearTimeout(pendingPasteFallbackTimer);
+        pendingPasteFallbackTimer = null;
+      }
+      var pasted = '';
+      try {
+        if (e.clipboardData && typeof e.clipboardData.getData === 'function') {
+          pasted = e.clipboardData.getData('text/plain') || '';
+        }
+      } catch (err) {}
+      e.preventDefault();
+      e.stopPropagation();
+      kbd.value = '';
+      if (pasted) {
+        push({ t: 'text', s: pasted });
+      } else {
+        var pasteMods = (typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || '')) ? ['meta'] : ['control'];
+        push({ t: 'key', k: 'down', key: 'v', m: pasteMods });
+        push({ t: 'key', k: 'up', key: 'v', m: pasteMods });
       }
     });
 
     // Typed characters (and other languages / IME) arrive as text.
     kbd.addEventListener('input', function (e) {
       if (!isDocked() || e.isComposing || e.inputType === 'insertCompositionText') return;
+      e.stopPropagation();
       var text = kbd.value;
       kbd.value = '';
       if (text) push({ t: 'text', s: text });
     });
     kbd.addEventListener('compositionend', function (e) {
       if (!isDocked()) return;
+      e.stopPropagation();
       kbd.value = '';
       if (e.data) push({ t: 'text', s: e.data });
     });
+
+    // Panel-level fallback: if the docked browser is active & visible, reclaim focus when typing
+    // outside other editable inputs (e.g., after clicking nav buttons or tab bar).
+    document.addEventListener('keydown', function (e) {
+      if (!isDocked() || nativeOverlayActive || !tab.isOpen() || tab.getView() !== 'browse') return;
+      if (isModalCovering()) return;
+      var active = document.activeElement;
+      if (active === kbd) return;
+      if (active && (active === tab.urlInput || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
+        return;
+      }
+      if (NAMED_KEYS[e.key] || ((e.ctrlKey || e.metaKey) && e.key && e.key.length === 1)) {
+        focusKeyboardSink();
+        forwardKeyDown(e);
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key && e.key.length === 1) {
+        focusKeyboardSink();
+        e.preventDefault();
+        e.stopPropagation();
+        push({ t: 'text', s: e.key });
+      }
+    }, true);
+
+    if (typeof window !== 'undefined') {
+      window.__sfxBrowserKeyboard = {
+        focus: focusKeyboardSink,
+        forwardKeyDown: forwardKeyDown,
+        getQueueLength: function () { return queue.length; },
+        flushNow: flush,
+        getKbdElement: function () { return kbd; }
+      };
+    }
 
     var lastDockKey = '';
     var nativeOverlayActive = false;
