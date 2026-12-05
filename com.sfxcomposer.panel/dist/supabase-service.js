@@ -1,3 +1,8 @@
+/*!
+ * SFX Composer Pro — Supabase Service Client
+ * Copyright (c) 2026 SFX Composer. All rights reserved.
+ * Official Website: https://sfxcomposer.in/
+ */
 /*
   SFX Composer — Supabase Service Client
   Connects to project wyjazmiihwjlrkggeeez (https://wyjazmiihwjlrkggeeez.supabase.co)

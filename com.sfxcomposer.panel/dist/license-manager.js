@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (license-manager.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /*
   SFX Composer — License Manager (Direct License Authentication Engine)
 
@@ -156,13 +162,36 @@
     }
   }
 
+  var TRIAL_DURATION_MS = 72 * 60 * 60 * 1000; // 72 hours
+  var TRIAL_RESTRICTED_FEATURES = {
+    'master_sfx_library': 1,
+    '6gb_master_library': 1,
+    'premium_sfx_download': 1,
+    'premium_assets': 1
+  };
+  var serverNowOffsetMs = 0;
+
+  function getServerNowMs() {
+    return Date.now() + serverNowOffsetMs;
+  }
+
+  function syncServerClock(serverNowIso) {
+    if (!serverNowIso) return;
+    var ms = new Date(serverNowIso).getTime();
+    if (!isNaN(ms) && ms > 0) {
+      serverNowOffsetMs = ms - Date.now();
+    }
+  }
+
   // LicenseManager Singleton
   var LicenseManager = {
-    _status: 'checking', // 'checking' | 'active' | 'unactivated' | 'revoked' | 'expired' | 'grace'
+    _status: 'checking', // 'checking' | 'active' | 'trial' | 'unactivated' | 'revoked' | 'expired' | 'grace'
     _session: null,
+    _trialSession: null,
     _listeners: [],
     _initialized: false,
     _verifying: false,
+    _trialInFlight: null,
 
     getDeviceId: function () {
       return generateDeviceId();
@@ -172,26 +201,230 @@
       return getDeviceName();
     },
 
-    isActivated: function () {
+    isPaid: function () {
       return this._status === 'active' || this._status === 'grace';
     },
 
+    isTrialActive: function () {
+      if (this._status !== 'trial' || !this._trialSession || !this._trialSession.trialExpiresAt) {
+        return false;
+      }
+      var expMs = new Date(this._trialSession.trialExpiresAt).getTime();
+      return !isNaN(expMs) && getServerNowMs() < expMs;
+    },
+
+    isActivated: function () {
+      return this.isPaid() || this.isTrialActive();
+    },
+
     isFeatureLocked: function (featureName) {
-      return !this.isActivated();
+      if (this.isPaid()) return false;
+      if (this.isTrialActive()) {
+        return !!(featureName && TRIAL_RESTRICTED_FEATURES[String(featureName)]);
+      }
+      return true;
+    },
+
+    getEntitlements: function () {
+      if (this.isPaid()) {
+        return { plan: 'pro', core_features: true, master_sfx_library: true, premium_sfx_download: true };
+      }
+      if (this.isTrialActive()) {
+        return { plan: 'trial_72h', core_features: true, master_sfx_library: false, premium_sfx_download: false };
+      }
+      return { plan: 'none', core_features: false, master_sfx_library: false, premium_sfx_download: false };
+    },
+
+    getTrialRemainingMs: function () {
+      if (!this._trialSession || !this._trialSession.trialExpiresAt) return 0;
+      var expMs = new Date(this._trialSession.trialExpiresAt).getTime();
+      return Math.max(0, expMs - getServerNowMs());
     },
 
     getStatus: function () {
       return {
         isActivated: this.isActivated(),
+        isPaid: this.isPaid(),
+        isTrial: this.isTrialActive(),
         status: this._status,
         email: this._session ? this._session.email : '',
-        licenseType: this._session ? (this._session.licenseType || 'SFX Composer Pro') : '',
+        licenseType: this.isPaid()
+          ? (this._session ? (this._session.licenseType || 'SFX Composer Pro') : 'SFX Composer Pro')
+          : (this.isTrialActive() ? '72-Hour Free Trial' : ''),
         deviceId: this.getDeviceId(),
         deviceName: this.getDeviceName(),
-        lastVerifiedAt: this._session ? this._session.lastVerifiedAt : null,
+        lastVerifiedAt: this._session ? this._session.lastVerifiedAt : (this._trialSession ? this._trialSession.lastVerifiedAt : null),
+        trialExpiresAt: this._trialSession ? this._trialSession.trialExpiresAt : null,
+        trialRemainingMs: this.getTrialRemainingMs(),
+        entitlements: this.getEntitlements(),
         offlineGrace: this._status === 'grace',
         isVerifying: this._verifying
       };
+    },
+
+    // Hardware-bound One-Time 72-Hour Free Trial (No Email Required)
+    startOrCheckTrial: async function () {
+      if (this.isPaid()) {
+        return { ok: true, status: this._status, message: 'Paid license already active.' };
+      }
+      if (this._trialInFlight) return this._trialInFlight;
+
+      var self = this;
+      this._trialInFlight = (async function () {
+        self._verifying = true;
+        self._emitChange();
+        try {
+          var hw = (typeof window !== 'undefined' && window.__sfxHardwareIdentity && typeof window.__sfxHardwareIdentity.getAttestation === 'function')
+            ? await window.__sfxHardwareIdentity.getAttestation()
+            : null;
+          if (!hw || !hw.fingerprint_hash || !hw.device_public_key) {
+            self._verifying = false;
+            self._emitChange();
+            return { ok: false, code: 'HARDWARE_ID_UNAVAILABLE', message: 'Unable to establish cryptographic hardware identity on this workstation.' };
+          }
+
+          var supabase = window.__sfxSupabase;
+          if (!supabase) {
+            self._verifying = false;
+            self._emitChange();
+            return { ok: false, code: 'SERVER_UNAVAILABLE', message: 'Activation service unavailable.' };
+          }
+
+          var payload = {
+            fingerprint_hash: hw.fingerprint_hash,
+            device_public_key: hw.device_public_key,
+            signal_hashes: hw.signal_hashes,
+            nonce: hw.nonce,
+            timestamp: hw.timestamp,
+            signature: hw.signature,
+            device_name: self.getDeviceName(),
+            platform: nodeOs ? nodeOs.platform() : 'unknown'
+          };
+
+          var res = null;
+          try {
+            res = await supabase.invokeFunction('device-trial', payload);
+          } catch (edgeErr) {
+            if (edgeErr && edgeErr.data && edgeErr.data.code) {
+              res = edgeErr.data;
+            } else {
+              throw edgeErr;
+            }
+          }
+
+          self._verifying = false;
+          if (res && res.server_now) syncServerClock(res.server_now);
+
+          if (res && res.ok) {
+            self._trialSession = {
+              deviceId: res.device_id || hw.fingerprint_hash,
+              fingerprintHash: hw.fingerprint_hash,
+              firstActivatedAt: res.first_activated_at,
+              trialExpiresAt: res.trial_expires_at,
+              trialToken: res.trial_token || '',
+              lastVerifiedAt: new Date(getServerNowMs()).toISOString()
+            };
+            self._status = 'trial';
+            self._emitChange();
+            return {
+              ok: true,
+              status: 'trial',
+              isNew: !!res.is_new,
+              trialExpiresAt: res.trial_expires_at,
+              message: res.is_new ? '72-hour free trial activated!' : 'Active 72-hour free trial verified.'
+            };
+          }
+
+          var code = (res && res.code) || 'TRIAL_REJECTED';
+          self._trialSession = null;
+          if (code === 'TRIAL_EXPIRED') self._status = 'expired';
+          else if (code === 'DEVICE_REVOKED') self._status = 'revoked';
+          else self._status = 'unactivated';
+          self._emitChange();
+          return { ok: false, code: code, message: (res && res.message) || 'Trial not eligible on this computer.' };
+        } catch (err) {
+          self._verifying = false;
+          self._emitChange();
+          return { ok: false, code: 'SERVER_UNAVAILABLE', message: 'Unable to reach trial server. Please check your internet connection.' };
+        } finally {
+          self._trialInFlight = null;
+        }
+      })();
+      return this._trialInFlight;
+    },
+
+    verifyTrialToken: async function () {
+      if (this.isPaid()) return { ok: true, status: this._status };
+      if (!this._trialSession || !this._trialSession.trialToken) {
+        return this.startOrCheckTrial();
+      }
+      var supabase = window.__sfxSupabase;
+      if (!supabase) return { ok: false, code: 'SERVER_UNAVAILABLE' };
+      try {
+        var res = await supabase.invokeFunction('device-trial', {
+          action: 'verify',
+          trial_token: this._trialSession.trialToken
+        });
+        if (res && res.server_now) syncServerClock(res.server_now);
+        if (res && res.ok) {
+          this._status = 'trial';
+          this._trialSession.trialExpiresAt = res.trial_expires_at;
+          this._emitChange();
+          return { ok: true, status: 'trial' };
+        }
+        this._trialSession = null;
+        this._status = (res && res.code === 'DEVICE_REVOKED') ? 'revoked' : ((res && res.code === 'TRIAL_EXPIRED') ? 'expired' : 'unactivated');
+        this._emitChange();
+        return res || { ok: false, code: 'INVALID_TRIAL_TOKEN' };
+      } catch (e) {
+        return { ok: false, code: 'SERVER_UNAVAILABLE' };
+      }
+    },
+
+    _trialExpiryTimer: null,
+
+    _clearTrialExpiryTimer: function () {
+      if (this._trialExpiryTimer) {
+        clearTimeout(this._trialExpiryTimer);
+        this._trialExpiryTimer = null;
+      }
+    },
+
+    _expireLocalTrialNow: function () {
+      this._clearTrialExpiryTimer();
+      // Remove ONLY temporary trial authorization & local session; never delete persistent hardware identity
+      clearCredentials();
+      this._trialSession = null;
+      this._session = null;
+      this._status = 'expired';
+      this._emitChange();
+    },
+
+    _scheduleTrialExpiryTimer: function () {
+      this._clearTrialExpiryTimer();
+      if (!this._trialSession || !this._trialSession.trialExpiresAt) return;
+      var expMs = new Date(this._trialSession.trialExpiresAt).getTime();
+      if (isNaN(expMs)) return;
+      var remaining = expMs - getServerNowMs();
+      var self = this;
+      if (remaining <= 0) {
+        this._expireLocalTrialNow();
+        return;
+      }
+      // Cap setTimeout to 24h chunks to avoid 32-bit signed int overflow, then re-verify with server
+      var delay = Math.min(remaining + 250, 24 * 60 * 60 * 1000);
+      this._trialExpiryTimer = setTimeout(function () {
+        if (!self._trialSession) return;
+        if (getServerNowMs() >= expMs) {
+          self._expireLocalTrialNow();
+        } else {
+          self.verify().catch(function () {});
+          self._scheduleTrialExpiryTimer();
+        }
+      }, delay);
+      if (this._trialExpiryTimer && typeof this._trialExpiryTimer.unref === 'function') {
+        this._trialExpiryTimer.unref();
+      }
     },
 
     // Initialize session and verify on startup
@@ -201,36 +434,60 @@
 
       var cached = readCredentials();
 
-      if (cached && cached.activationToken && cached.email) {
-        this._session = cached;
-        var now = Date.now();
-        var lastVer = cached.lastVerifiedAt ? new Date(cached.lastVerifiedAt).getTime() : 0;
-        var diff = now - lastVer;
-
-        if (diff < OFFLINE_GRACE_MS) {
-          this._status = 'active';
+      if (cached && cached.activationToken) {
+        if (cached.isTrial || cached.licenseType === 'trial' || cached.licenseType === '72-Hour Free Trial') {
+          var expMs = cached.trialExpiresAt ? new Date(cached.trialExpiresAt).getTime() : 0;
+          if (expMs > 0 && getServerNowMs() < expMs) {
+            this._trialSession = {
+              isTrial: true,
+              activationToken: cached.activationToken,
+              email: cached.email || '',
+              deviceId: cached.deviceId || this.getDeviceId(),
+              fingerprintHash: cached.fingerprintHash || '',
+              firstActivatedAt: cached.activatedAt || null,
+              trialExpiresAt: cached.trialExpiresAt,
+              lastVerifiedAt: cached.lastVerifiedAt || null
+            };
+            this._session = null;
+            this._status = 'trial';
+            this._scheduleTrialExpiryTimer();
+            this._verifyBackground();
+          } else {
+            this._expireLocalTrialNow();
+          }
         } else {
-          this._status = 'grace';
-        }
+          this._session = cached;
+          this._trialSession = null;
+          var now = Date.now();
+          var lastVer = cached.lastVerifiedAt ? new Date(cached.lastVerifiedAt).getTime() : 0;
+          var diff = now - lastVer;
 
-        // Background online verification
-        this._verifyBackground();
+          if (diff < OFFLINE_GRACE_MS) {
+            this._status = 'active';
+          } else {
+            this._status = 'grace';
+          }
+
+          // Background online verification
+          this._verifyBackground();
+        }
       } else {
         this._status = 'unactivated';
         this._session = null;
+        this._trialSession = null;
       }
 
       this._emitChange();
       return this.getStatus();
     },
 
-    // Direct License Authentication (No OTP required)
+    // Direct Email + License Key Activation (requires BOTH registered email and license key + ECDSA device proof)
     activate: async function (email, licenseKey) {
       var cleanEmail = String(email || '').trim().toLowerCase();
       var cleanKey = String(licenseKey || '').trim().toUpperCase();
 
-      if (!cleanEmail || !cleanEmail.includes('@')) {
-        return { ok: false, code: 'INVALID_EMAIL', message: 'Please enter a valid registered email address.' };
+      if (!cleanEmail || cleanEmail.indexOf('@') === -1) {
+        return { ok: false, code: 'INVALID_EMAIL', message: 'Please enter the valid registered Gmail or email address.' };
       }
       if (!cleanKey || cleanKey.length < 10) {
         return { ok: false, code: 'INVALID_KEY', message: 'Please enter a valid SFX Composer license key.' };
@@ -243,60 +500,101 @@
       var deviceName = this.getDeviceName();
       var supabase = window.__sfxSupabase;
 
-      try {
-        var res = null;
+      if (!supabase || typeof supabase.invokeFunction !== 'function') {
+        this._verifying = false;
+        this._emitChange();
+        return { ok: false, code: 'SERVER_UNAVAILABLE', message: 'Activation service unavailable.' };
+      }
 
-        // Call direct activate-license Edge Function
+      try {
+        // 1. Collect cryptographic hardware identity & sign fresh single-use nonce over email + key + device
+        var hwProof = null;
+        var hwFingerprint = deviceId;
+        var hwMod = (typeof window !== 'undefined' && window.__sfxHardwareIdentity) ? window.__sfxHardwareIdentity : null;
+        if (hwMod && typeof hwMod.getActivationProof === 'function') {
+          try {
+            var nonceResp = await supabase.invokeFunction('trial-nonce', { device_id: deviceId });
+            if (nonceResp && nonceResp.ok && nonceResp.nonce) {
+              var freshTs = Date.now();
+              hwProof = await hwMod.getActivationProof(cleanEmail, cleanKey, deviceId, nonceResp.nonce, freshTs);
+              if (hwProof && hwProof.fingerprint_hash) {
+                hwFingerprint = hwProof.fingerprint_hash;
+              }
+            }
+          } catch (nonceErr) {}
+        }
+
+        var res = null;
         try {
           var payload = {
             email: cleanEmail,
             license_key: cleanKey,
             device_id: deviceId,
-            device_name: deviceName
+            device_name: deviceName,
+            hardware_fingerprint: hwFingerprint
           };
+          if (hwProof && hwProof.signature && hwProof.nonce) {
+            payload.device_pub_key = hwProof.device_pub_key || hwProof.device_public_key_spki;
+            payload.device_public_key_spki = hwProof.device_public_key_spki;
+            payload.nonce = hwProof.nonce;
+            payload.timestamp = hwProof.timestamp;
+            payload.signature = hwProof.signature;
+          }
 
           res = await supabase.invokeFunction('activate-license', payload);
         } catch (edgeErr) {
-          if (edgeErr.data && edgeErr.data.code) {
+          if (edgeErr && edgeErr.data && edgeErr.data.code) {
             this._verifying = false;
             this._emitChange();
-            return { ok: false, code: edgeErr.data.code, message: edgeErr.data.message };
+            return { ok: false, code: edgeErr.data.code, message: edgeErr.data.message || 'Activation failed.' };
           }
-
-          // Fallback to direct RPC sfx_activate_license_v2 if Edge Function is offline
-          var keyHash = await sha256(cleanKey);
-          var rawToken = (typeof crypto !== 'undefined' && crypto.randomUUID)
-            ? (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '')
-            : ('tok_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 16));
-          var tokenHash = await sha256(rawToken);
-
-          var rpcRes = await supabase.rpc('sfx_activate_license_v2', {
-            p_email: cleanEmail,
-            p_license_key_hash: keyHash,
-            p_device_id: deviceId,
-            p_device_name: deviceName,
-            p_token_hash: tokenHash
-          });
-
-          if (rpcRes && rpcRes.ok) {
-            res = {
-              ok: true,
-              activation_token: rawToken,
-              email: cleanEmail,
-              max_devices: rpcRes.max_devices,
-              status: 'active',
-              message: 'Activation Successful! Welcome to SFX Composer.'
-            };
-          } else {
-            res = rpcRes;
-          }
+          throw edgeErr;
         }
 
         this._verifying = false;
 
         if (res && res.ok && res.activation_token) {
+          var resolvedEmail = String(res.email || cleanEmail).trim().toLowerCase();
+          var isTrial = res.license_type === 'trial';
+
+          if (isTrial) {
+            if (res.server_now) syncServerClock(res.server_now);
+            var trialData = {
+              isTrial: true,
+              email: resolvedEmail,
+              activationToken: res.activation_token,
+              licenseType: '72-Hour Free Trial',
+              status: 'trial',
+              deviceId: deviceId,
+              deviceName: deviceName,
+              fingerprintHash: hwFingerprint,
+              activatedAt: res.activated_at || new Date(getServerNowMs()).toISOString(),
+              trialExpiresAt: res.expires_at || new Date(getServerNowMs() + TRIAL_DURATION_MS).toISOString(),
+              lastVerifiedAt: new Date(getServerNowMs()).toISOString()
+            };
+
+            this._trialSession = trialData;
+            this._session = null;
+            this._status = 'trial';
+
+            saveCredentials(trialData);
+            this._scheduleTrialExpiryTimer();
+            this._emitChange();
+            return {
+              ok: true,
+              status: 'trial',
+              isTrial: true,
+              email: resolvedEmail,
+              trialExpiresAt: trialData.trialExpiresAt,
+              message: res.message || '72-Hour Free Trial Activated! Welcome to SFX Composer.'
+            };
+          }
+
+          // Paid license activation (strictly separate from trial)
+          this._clearTrialExpiryTimer();
           var sessionData = {
-            email: cleanEmail,
+            isTrial: false,
+            email: resolvedEmail,
             activationToken: res.activation_token,
             licenseType: 'SFX Composer Pro',
             status: 'active',
@@ -307,6 +605,7 @@
           };
 
           this._session = sessionData;
+          this._trialSession = null;
           this._status = 'active';
 
           saveCredentials(sessionData);
@@ -314,7 +613,8 @@
           return {
             ok: true,
             status: 'active',
-            email: cleanEmail,
+            isTrial: false,
+            email: resolvedEmail,
             message: res.message || 'Activation Successful! Welcome to SFX Composer.'
           };
         } else {
@@ -334,19 +634,33 @@
       }
     },
 
-    // Verify existing activation token
+    // Verify existing activation token (supports both paid sessions and trial sessions)
     verify: async function () {
-      if (!this._session || !this._session.activationToken) {
+      var activeSession = this._session || this._trialSession;
+      var isTrialSession = !this._session && !!this._trialSession;
+
+      if (!activeSession || !activeSession.activationToken) {
         this._status = 'unactivated';
         this._emitChange();
         return { ok: false, code: 'NOT_ACTIVATED', message: 'No active session found.' };
+      }
+
+      if (isTrialSession && activeSession.trialExpiresAt) {
+        var localExpMs = new Date(activeSession.trialExpiresAt).getTime();
+        if (!isNaN(localExpMs) && getServerNowMs() >= localExpMs) {
+          clearCredentials();
+          this._trialSession = null;
+          this._status = 'expired';
+          this._emitChange();
+          return { ok: false, code: 'TRIAL_EXPIRED', message: 'Your 72-hour SFX Composer free trial has expired. Upgrade to a full license to continue.' };
+        }
       }
 
       this._verifying = true;
       this._emitChange();
 
       var deviceId = this.getDeviceId();
-      var token = this._session.activationToken;
+      var token = activeSession.activationToken;
 
       try {
         var supabase = window.__sfxSupabase;
@@ -358,38 +672,69 @@
             device_id: deviceId
           });
         } catch (edgeErr) {
-          if (edgeErr.data && edgeErr.data.code) {
+          if (edgeErr && edgeErr.data && edgeErr.data.code) {
             res = edgeErr.data;
           } else {
-            var tokenHash = await sha256(token);
-            res = await supabase.rpc('sfx_verify_token_v2', {
-              p_token_hash: tokenHash,
-              p_device_id: deviceId
-            });
+            throw edgeErr;
           }
         }
 
         this._verifying = false;
 
         if (res && res.ok) {
+          var serverIsTrial = res.license_type === 'trial' || isTrialSession;
+          if (serverIsTrial) {
+            this._status = 'trial';
+            this._trialSession = activeSession;
+            this._trialSession.isTrial = true;
+            if (res.expires_at) this._trialSession.trialExpiresAt = res.expires_at;
+            this._trialSession.lastVerifiedAt = new Date().toISOString();
+            this._session = null;
+            saveCredentials(this._trialSession);
+            this._emitChange();
+            return { ok: true, status: 'trial', isTrial: true };
+          }
           this._status = 'active';
+          this._session = activeSession;
+          this._session.isTrial = false;
           this._session.lastVerifiedAt = new Date().toISOString();
           saveCredentials(this._session);
           this._emitChange();
-          return { ok: true, status: 'active' };
+          return { ok: true, status: 'active', isTrial: false };
         } else {
           var code = res ? (res.code || 'VERIFICATION_FAILED') : 'VERIFICATION_FAILED';
-          if (code === 'REVOKED' || code === 'EXPIRED' || code === 'DEACTIVATED' || code === 'INVALID_SESSION' || code === 'DEVICE_MISMATCH') {
+          if (code === 'TRIAL_EXPIRED' || code === 'EXPIRED') {
+            clearCredentials();
+            this._trialSession = null;
+            this._session = null;
+            this._status = 'expired';
+          } else if (code === 'REVOKED' || code === 'DEACTIVATED' || code === 'INVALID_SESSION' || code === 'DEVICE_MISMATCH') {
             clearCredentials();
             this._status = code === 'REVOKED' ? 'revoked' : 'unactivated';
             this._session = null;
+            this._trialSession = null;
           }
           this._emitChange();
           return { ok: false, code: code, message: res ? res.message : 'Verification failed.' };
         }
       } catch (err) {
         this._verifying = false;
-        var lastVer = this._session.lastVerifiedAt ? new Date(this._session.lastVerifiedAt).getTime() : 0;
+        if (isTrialSession) {
+          // Trial has no 7-day offline grace extension past its 72h expiry
+          var expMs = activeSession.trialExpiresAt ? new Date(activeSession.trialExpiresAt).getTime() : 0;
+          if (expMs > 0 && getServerNowMs() < expMs) {
+            this._status = 'trial';
+            this._emitChange();
+            return { ok: true, status: 'trial', offline: true };
+          }
+          clearCredentials();
+          this._trialSession = null;
+          this._status = 'expired';
+          this._emitChange();
+          return { ok: false, code: 'TRIAL_EXPIRED', message: 'Your 72-hour free trial has expired.' };
+        }
+
+        var lastVer = activeSession.lastVerifiedAt ? new Date(activeSession.lastVerifiedAt).getTime() : 0;
         var diff = Date.now() - lastVer;
 
         if (diff < OFFLINE_GRACE_MS) {

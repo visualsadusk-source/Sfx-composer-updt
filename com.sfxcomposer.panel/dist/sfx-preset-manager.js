@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (sfx-preset-manager.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /* ==========================================================================
    SFX COMPOSER — SFX PRESET LIBRARY 2.0
    Dedicated UI and engine for saving, importing, exporting, and restoring
@@ -2066,8 +2072,15 @@
                 return mp.indexOf(normPriv) === 0;
               });
             });
-            if (!sharedAsset && typeof nodeFs.rmSync === 'function') {
-              nodeFs.rmSync(privDir, { recursive: true, force: true });
+            if (!sharedAsset) {
+              if (typeof nodeFs.rmSync === 'function') {
+                nodeFs.rmSync(privDir, { recursive: true, force: true });
+              } else {
+                nodeFs.readdirSync(privDir).forEach(function (f) {
+                  try { nodeFs.unlinkSync(nodePath.join(privDir, f)); } catch (eF) {}
+                });
+                try { nodeFs.rmdirSync(privDir); } catch (eD) {}
+              }
             }
           }
         }

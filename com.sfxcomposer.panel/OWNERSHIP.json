@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "product": "SFX Composer",
+  "officialIdentity": "SFX Composer Pro",
+  "productType": "Proprietary Adobe CEP Plugin",
+  "extensionId": "com.sfxcomposer.panel",
+  "owner": "SFX Composer",
+  "officialDomain": "sfxcomposer.in",
+  "officialWebsite": "https://sfxcomposer.in/",
+  "copyright": "© SFX Composer. All Rights Reserved.",
+  "license": "Proprietary",
+  "version": "2.2.3",
+  "hostApplications": [
+    "Adobe Premiere Pro (2020-2027)",
+    "Adobe After Effects (2020-2027)"
+  ],
+  "integrityVerification": {
+    "manifestPath": "dist/integrity-manifest.json",
+    "hashAlgorithm": "SHA-256",
+    "signatureAlgorithm": "ECDSA-P256-SHA256",
+    "privateKeyStoredInRepo": false
+  },
+  "attributionPolicy": {
+    "preserveOwnershipOnModification": true,
+    "allowUnauthorizedOfficialRepresentation": false,
+    "preserveThirdPartyLicenses": true
+  }
+}

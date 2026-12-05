@@ -1,22 +1,61 @@
 /* ==========================================================================
-   SFX COMPOSER — PRECISION LIVE VOLUME CONTROL SYSTEM
-   - Exact 1:1 cursor-to-thumb alignment with window-scoped drag + rAF (60 FPS)
-   - Click-to-edit inline numeric dB input (integer/decimal, Enter/Escape)
-   - Configurable Volume Presets (1 / 2 / 3) with safe global key handling
-   - Direct real-time connection to existing preview audio engine & Premiere clips
+   SFX COMPOSER — PRECISION LIVE TIMELINE VOLUME CONTROL SYSTEM
+   Copyright (c) 2026 SFX Composer. All rights reserved.
+   Official Website: https://sfxcomposer.in/
+
+   Strictly controls Adobe Premiere Pro / After Effects TIMELINE playback audio ONLY.
+   Never modifies SFX Library preview audio or preview gain.
+   Synchronizes:
+   - Rotary Volume Knob + clickable dB readout
+   - Long Horizontal Slider (1:1 pointer tracking)
+   - Quick Volume Buttons (Mute, -12, -6, 0 dB, +6)
+   - Real-time Premiere Pro / After Effects timeline audio playback
+   Pure ES5 syntax for Adobe CEP 9-12 compatibility.
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  var MIN_UI_DB = -60;  // Displayed as -∞ dB (Mute) at left end of slider
-  var MAX_UI_DB = 12;   // +12.0 dB maximum at right end of slider
+  var MIN_UI_DB = -60;
+  var MAX_UI_DB = 12;
   var HOST_MIN_DB = -96;
   var POLL_INTERVAL_MS = 700;
   var DRAG_DEBOUNCE_MS = 24;
-  var GAIN_SMOOTH_TAU = 0.012;
   var PRESETS_STORAGE_KEY = 'sfx_live_volume_presets_v1';
+  var TIMELINE_STATE_STORAGE_KEY = 'sfx_live_volume_timeline_state_v1';
   var DEFAULT_PRESETS = [-12, -6, 0];
+
+  function loadPersistedTimelineState() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        var raw = localStorage.getItem(TIMELINE_STATE_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            var db = Number(parsed.db);
+            return {
+              db: isFinite(db) ? Math.max(MIN_UI_DB, Math.min(MAX_UI_DB, Math.round(db * 10) / 10)) : 0,
+              muted: !!parsed.muted
+            };
+          }
+        }
+      }
+    } catch (e) {}
+    return { db: 0, muted: false };
+  }
+
+  function savePersistedTimelineState(db, muted) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(TIMELINE_STATE_STORAGE_KEY, JSON.stringify({
+          db: Math.max(MIN_UI_DB, Math.min(MAX_UI_DB, Math.round(Number(db || 0) * 10) / 10)),
+          muted: !!muted
+        }));
+      }
+    } catch (e) {}
+  }
+
+  var persistedTimeline = loadPersistedTimelineState();
 
   var state = {
     connected: false,
@@ -26,13 +65,14 @@
     clips: [],
     baselineClips: [],
     baselineAvgDb: 0,
-    currentDb: 0,
+    currentDb: persistedTimeline.db,
+    muted: persistedTimeline.muted,
     dragFrac: null,
     mixed: false,
     videoOnlyCount: 0,
     isDragging: false,
+    isKnobDragging: false,
     isEditingDb: false,
-    presetsOpen: false,
     presets: loadPresets(),
     suppressPollUntil: 0,
     setInFlight: false,
@@ -45,15 +85,15 @@
   var pollTimer = null;
   var syncPromise = null;
   var backoffUntil = 0;
-  var rafId = 0;
-  var pendingVisualFrac = null;
-  var dragRect = null;
   var activeDragCleanup = null;
-  var audioSubCleanup = null;
-  var lastAppliedLinearGain = null;
+  var activeKnobCleanup = null;
 
   var dom = {
-    autoTag: null,
+    knob: null,
+    knobArcFill: null,
+    knobPointer: null,
+    knobDot: null,
+    knobTitle: null,
     count: null,
     mixed: null,
     sliderWrap: null,
@@ -64,9 +104,7 @@
     readout: null,
     dbReadout: null,
     dbInput: null,
-    presetBtn: null,
-    presetsPopover: null,
-    presetInputs: []
+    qBtns: []
   };
 
   function clamp(val, min, max) {
@@ -91,10 +129,18 @@
     return clamp(round1(20 * Math.log(linear) / Math.LN10), MIN_UI_DB, MAX_UI_DB);
   }
 
+  function getEffectiveDb() {
+    return state.muted ? MIN_UI_DB : state.currentDb;
+  }
+
+  function getEffectiveLinearGain() {
+    if (state.muted) return 0;
+    return dbToLinear(state.currentDb);
+  }
+
   function formatDb(db) {
     if (db <= MIN_UI_DB) return '-\u221E dB';
     var rounded = round1(db);
-    if (Object.is && Object.is(rounded, -0)) rounded = 0;
     if (rounded === 0) rounded = 0;
     var prefix = rounded > 0 ? '+' : '';
     return prefix + rounded.toFixed(1) + ' dB';
@@ -158,52 +204,8 @@
     return (typeof window !== 'undefined' && window.__sfxServices) ? window.__sfxServices : null;
   }
 
-  function applyPreviewAudioGain(db) {
-    var services = getServices();
-    if (!services || !services.audio) return;
-    var audio = services.audio;
-    var linear = dbToLinear(db);
-    lastAppliedLinearGain = linear;
-
-    try {
-      if (typeof audio.setVolume === 'function') {
-        audio.setVolume(Math.min(1, linear));
-      }
-      if (audio.gainNode && audio.gainNode.gain && audio.context) {
-        var now = Number(audio.context.currentTime) || 0;
-        var g = audio.gainNode.gain;
-        if (typeof g.cancelScheduledValues === 'function') {
-          g.cancelScheduledValues(now);
-        }
-        if (typeof g.setTargetAtTime === 'function') {
-          g.setTargetAtTime(linear, now, GAIN_SMOOTH_TAU);
-        } else {
-          g.value = linear;
-        }
-      }
-    } catch (e) {}
-  }
-
-  function bindPreviewAudioSubscription() {
-    if (audioSubCleanup) return;
-    var services = getServices();
-    if (!services) return;
-
-    if (services.settings && services.settings.value && typeof services.settings.value.previewVolume === 'number' && state.clips.length === 0) {
-      state.currentDb = linearToDb(services.settings.value.previewVolume);
-      lastAppliedLinearGain = dbToLinear(state.currentDb);
-    }
-
-    if (services.audio && typeof services.audio.subscribe === 'function') {
-      try {
-        audioSubCleanup = services.audio.subscribe(function (playState) {
-          if (playState === 'playing' || (playState && playState.status === 'playing')) {
-            applyPreviewAudioGain(state.currentDb);
-          }
-        });
-      } catch (e) {}
-    }
-  }
+  // Strict audio separation: Live Volume NEVER touches window.__sfxServices.audio (SFX Library preview).
+  // All volume updates are routed exclusively to the Adobe Premiere Pro / After Effects host timeline.
 
   function ensureBridgeTimeouts(bridge) {
     if (!bridge || typeof bridge !== 'object') return;
@@ -227,63 +229,74 @@
     return Promise.reject(new Error('Bridge unavailable'));
   }
 
+  function polarToCartesian(cx, cy, r, angleDeg) {
+    var rad = (angleDeg - 90) * Math.PI / 180.0;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  function describeArc(cx, cy, r, startAngle, endAngle) {
+    var start = polarToCartesian(cx, cy, r, endAngle);
+    var end = polarToCartesian(cx, cy, r, startAngle);
+    var largeArcFlag = (endAngle - startAngle <= 180) ? '0' : '1';
+    return 'M ' + start.x.toFixed(2) + ' ' + start.y.toFixed(2) +
+           ' A ' + r + ' ' + r + ' 0 ' + largeArcFlag + ' 0 ' +
+           end.x.toFixed(2) + ' ' + end.y.toFixed(2);
+  }
+
   function build() {
     if (container) return container;
 
     container = document.createElement('div');
     container.id = 'sfx-live-volume';
-    container.className = 'sfx-lv is-disabled';
+    container.className = 'sfx-lv';
+
+    var trackArc = describeArc(14, 14, 11, -135, 135);
 
     container.innerHTML =
       '<div class="sfx-lv__row">' +
-      '  <div class="sfx-lv__left">' +
-      '    <span class="sfx-lv__auto-tag">AUTO</span>' +
-      '    <span class="sfx-lv__count">Preview</span>' +
-      '    <span class="sfx-lv__mixed" title="Selected clips have different starting levels; relative offsets preserved">Mix</span>' +
+      '  <div class="sfx-lv__knob-group">' +
+      '    <div class="sfx-lv__knob" role="slider" aria-label="Volume Knob in dB" aria-valuemin="' + MIN_UI_DB + '" aria-valuemax="' + MAX_UI_DB + '" aria-valuenow="0" tabindex="0" title="Drag up/down to adjust volume. Double-click for 0.0 dB">' +
+      '      <svg viewBox="0 0 28 28">' +
+      '        <circle class="sfx-lv__knob-bg" cx="14" cy="14" r="9.5" />' +
+      '        <path class="sfx-lv__knob-arc-track" d="' + trackArc + '" />' +
+      '        <path class="sfx-lv__knob-arc-fill" d="" />' +
+      '        <line class="sfx-lv__knob-pointer" x1="14" y1="14" x2="14" y2="6" />' +
+      '        <circle class="sfx-lv__knob-dot" cx="14" cy="7" r="1.4" />' +
+      '      </svg>' +
+      '    </div>' +
+      '    <div class="sfx-lv__knob-meta">' +
+      '      <div class="sfx-lv__knob-head">' +
+      '        <span class="sfx-lv__status-dot"></span>' +
+      '        <span class="sfx-lv__knob-title">VOLUME KNOB</span>' +
+      '        <span class="sfx-lv__mixed" title="Mixed clip levels">Mix</span>' +
+      '      </div>' +
+      '      <div class="sfx-lv__readout">' +
+      '        <span class="sfx-lv__db" title="Click to enter dB value">0.0 dB</span>' +
+      '      </div>' +
+      '    </div>' +
       '  </div>' +
-      '  <div class="sfx-lv__control-group">' +
-      '    <div class="sfx-lv__slider-wrap" role="slider" aria-label="Live Volume in dB" aria-valuemin="' + MIN_UI_DB + '" aria-valuemax="' + MAX_UI_DB + '" aria-valuenow="0" tabindex="0" title="Drag left/right to adjust volume (-\u221E dB to +12 dB). Double-click for 0 dB">' +
-      '      <div class="sfx-lv__tooltip">0.0 dB</div>' +
-      '      <div class="sfx-lv__track">' +
-      '        <div class="sfx-lv__fill"></div>' +
-      '        <div class="sfx-lv__handle"></div>' +
-      '      </div>' +
+      '  <span class="sfx-lv__count">Timeline</span>' +
+      '  <div class="sfx-lv__slider-wrap" role="slider" aria-label="Volume Slider in dB" aria-valuemin="' + MIN_UI_DB + '" aria-valuemax="' + MAX_UI_DB + '" aria-valuenow="0" tabindex="0" title="Drag left/right to adjust volume. Double-click for 0.0 dB">' +
+      '    <div class="sfx-lv__tooltip">0.0 dB</div>' +
+      '    <div class="sfx-lv__track">' +
+      '      <div class="sfx-lv__fill"></div>' +
+      '      <div class="sfx-lv__handle"></div>' +
       '    </div>' +
-      '    <div class="sfx-lv__readout">' +
-      '      <span class="sfx-lv__db" title="Click to enter dB value">0.0 dB</span>' +
-      '      <button type="button" class="sfx-lv__preset-btn" title="Volume Presets (Keys 1, 2, 3)" aria-label="Configure Volume Presets">P</button>' +
-      '      <div class="sfx-lv__presets-popover" role="dialog" aria-label="Volume Presets">' +
-      '        <div class="sfx-lv__presets-head">' +
-      '          <span>Volume Presets</span>' +
-      '          <span style="opacity:.65">Keys 1-3</span>' +
-      '        </div>' +
-      '        <div class="sfx-lv__presets-list">' +
-      '          <div class="sfx-lv__preset-row">' +
-      '            <button type="button" class="sfx-lv__preset-key" data-preset-apply="0" title="Apply Preset 1 (Key 1)">1</button>' +
-      '            <span class="sfx-lv__preset-label">Preset 1</span>' +
-      '            <input type="text" class="sfx-lv__preset-input" data-preset-idx="0" aria-label="Preset 1 dB" />' +
-      '          </div>' +
-      '          <div class="sfx-lv__preset-row">' +
-      '            <button type="button" class="sfx-lv__preset-key" data-preset-apply="1" title="Apply Preset 2 (Key 2)">2</button>' +
-      '            <span class="sfx-lv__preset-label">Preset 2</span>' +
-      '            <input type="text" class="sfx-lv__preset-input" data-preset-idx="1" aria-label="Preset 2 dB" />' +
-      '          </div>' +
-      '          <div class="sfx-lv__preset-row">' +
-      '            <button type="button" class="sfx-lv__preset-key" data-preset-apply="2" title="Apply Preset 3 (Key 3)">3</button>' +
-      '            <span class="sfx-lv__preset-label">Preset 3</span>' +
-      '            <input type="text" class="sfx-lv__preset-input" data-preset-idx="2" aria-label="Preset 3 dB" />' +
-      '          </div>' +
-      '        </div>' +
-      '        <div class="sfx-lv__presets-foot">' +
-      '          <button type="button" class="sfx-lv__presets-action" data-preset-reset="1">Reset</button>' +
-      '          <button type="button" class="sfx-lv__presets-action sfx-lv__presets-action--primary" data-preset-save="1">Save</button>' +
-      '        </div>' +
-      '      </div>' +
-      '    </div>' +
+      '  </div>' +
+      '  <div class="sfx-lv__quick-btns">' +
+      '    <button type="button" class="sfx-lv__qbtn sfx-lv__qbtn--mute" data-lv-action="mute" title="Mute / Unmute">Mute</button>' +
+      '    <button type="button" class="sfx-lv__qbtn" data-lv-db="-12" title="Set -12.0 dB">-12</button>' +
+      '    <button type="button" class="sfx-lv__qbtn" data-lv-db="-6" title="Set -6.0 dB">-6</button>' +
+      '    <button type="button" class="sfx-lv__qbtn" data-lv-db="0" title="Set 0.0 dB">0 dB</button>' +
+      '    <button type="button" class="sfx-lv__qbtn" data-lv-db="6" title="Set +6.0 dB">+6</button>' +
       '  </div>' +
       '</div>';
 
-    dom.autoTag = container.querySelector('.sfx-lv__auto-tag');
+    dom.knob = container.querySelector('.sfx-lv__knob');
+    dom.knobArcFill = container.querySelector('.sfx-lv__knob-arc-fill');
+    dom.knobPointer = container.querySelector('.sfx-lv__knob-pointer');
+    dom.knobDot = container.querySelector('.sfx-lv__knob-dot');
+    dom.knobTitle = container.querySelector('.sfx-lv__knob-title');
     dom.count = container.querySelector('.sfx-lv__count');
     dom.mixed = container.querySelector('.sfx-lv__mixed');
     dom.sliderWrap = container.querySelector('.sfx-lv__slider-wrap');
@@ -293,21 +306,22 @@
     dom.tooltip = container.querySelector('.sfx-lv__tooltip');
     dom.readout = container.querySelector('.sfx-lv__readout');
     dom.dbReadout = container.querySelector('.sfx-lv__db');
-    dom.presetBtn = container.querySelector('.sfx-lv__preset-btn');
-    dom.presetsPopover = container.querySelector('.sfx-lv__presets-popover');
-    dom.presetInputs = Array.prototype.slice.call(container.querySelectorAll('.sfx-lv__preset-input'));
+    dom.qBtns = Array.prototype.slice.call(container.querySelectorAll('.sfx-lv__qbtn'));
 
-    bindPreviewAudioSubscription();
+    bindKnobInteractions();
     bindSliderInteractions();
     bindNumericInputInteractions();
-    bindPresetPopoverInteractions();
+    bindQuickButtonInteractions();
     render();
     return container;
   }
 
-  function updateSliderVisuals(frac, dbValue) {
-    var pct = (clamp(frac, 0, 1) * 100).toFixed(3) + '%';
+  function updateControlsVisuals(frac, dbValue) {
+    var clampedFrac = clamp(frac, 0, 1);
+    var pct = (clampedFrac * 100).toFixed(3) + '%';
     var dbLabel = formatDb(dbValue);
+
+    // 1. Slider
     if (dom.fill) dom.fill.style.width = pct;
     if (dom.handle) dom.handle.style.left = pct;
     if (dom.tooltip) {
@@ -317,8 +331,44 @@
     if (dom.sliderWrap) {
       dom.sliderWrap.setAttribute('aria-valuenow', String(round1(dbValue)));
     }
+
+    // 2. Rotary Knob (-135 deg to +135 deg)
+    var angle = -135 + clampedFrac * 270;
+    if (dom.knob) dom.knob.setAttribute('aria-valuenow', String(round1(dbValue)));
+    if (dom.knobArcFill) {
+      if (clampedFrac <= 0.002) {
+        dom.knobArcFill.setAttribute('d', '');
+      } else {
+        dom.knobArcFill.setAttribute('d', describeArc(14, 14, 11, -135, angle));
+      }
+    }
+    if (dom.knobPointer) {
+      var tip = polarToCartesian(14, 14, 8.2, angle);
+      dom.knobPointer.setAttribute('x2', tip.x.toFixed(2));
+      dom.knobPointer.setAttribute('y2', tip.y.toFixed(2));
+    }
+    if (dom.knobDot) {
+      var dotPt = polarToCartesian(14, 14, 6.8, angle);
+      dom.knobDot.setAttribute('cx', dotPt.x.toFixed(2));
+      dom.knobDot.setAttribute('cy', dotPt.y.toFixed(2));
+    }
+
+    // 3. Numerical dB Readout
     if (dom.dbReadout && !state.isEditingDb) {
       dom.dbReadout.textContent = dbLabel;
+    }
+
+    // 4. Quick Buttons active state
+    var roundedDb = round1(dbValue);
+    for (var i = 0; i < dom.qBtns.length; i++) {
+      var b = dom.qBtns[i];
+      var act = b.getAttribute('data-lv-action');
+      if (act === 'mute') {
+        b.classList.toggle('is-active', !!state.muted);
+      } else {
+        var target = Number(b.getAttribute('data-lv-db'));
+        b.classList.toggle('is-active', !state.muted && Math.abs(roundedDb - target) < 0.05);
+      }
     }
   }
 
@@ -327,24 +377,8 @@
     var hasClips = state.clips.length > 0;
 
     container.classList.toggle('is-active', hasClips);
-    container.classList.toggle('is-disabled', !hasClips);
+    container.classList.toggle('is-muted', !!state.muted);
     container.classList.toggle('is-syncing', state.setInFlight);
-
-    if (dom.count) {
-      if (hasClips) {
-        dom.count.textContent = state.clips.length === 1
-          ? (state.clips[0].name || '1 audio clip')
-          : (state.clips.length + ' audio clips');
-      } else if (!state.connected) {
-        dom.count.textContent = 'Preview';
-      } else if (!state.hasSequence) {
-        dom.count.textContent = 'Preview';
-      } else if (state.videoOnlyCount > 0) {
-        dom.count.textContent = 'Video only (' + state.videoOnlyCount + ')';
-      } else {
-        dom.count.textContent = 'Preview';
-      }
-    }
 
     if (dom.mixed) {
       dom.mixed.classList.toggle('is-visible', hasClips && state.mixed);
@@ -352,11 +386,7 @@
 
     var displayDb = clamp(state.currentDb, MIN_UI_DB, MAX_UI_DB);
     var frac = state.isDragging && state.dragFrac !== null ? state.dragFrac : dbToFraction(displayDb);
-    updateSliderVisuals(frac, displayDb);
-
-    if (dom.sliderWrap) {
-      dom.sliderWrap.setAttribute('aria-disabled', 'false');
-    }
+    updateControlsVisuals(frac, displayDb);
 
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
       try {
@@ -367,7 +397,9 @@
             count: state.clips.length,
             videoOnlyCount: state.videoOnlyCount,
             currentDb: state.currentDb,
-            linearGain: dbToLinear(state.currentDb),
+            effectiveDb: getEffectiveDb(),
+            muted: state.muted,
+            linearGain: getEffectiveLinearGain(),
             mixed: state.mixed
           }
         }));
@@ -379,7 +411,7 @@
     var deltaDb = targetAvgDb - state.baselineAvgDb;
     var targets = state.baselineClips.map(function (c) {
       var nextDb = c.initialDb + deltaDb;
-      if (targetAvgDb <= MIN_UI_DB && deltaDb < 0) {
+      if (state.muted || (targetAvgDb <= MIN_UI_DB && deltaDb < 0)) {
         nextDb = HOST_MIN_DB;
       } else {
         nextDb = clamp(round2(nextDb), HOST_MIN_DB, MAX_UI_DB);
@@ -402,19 +434,19 @@
       .then(function (res) {
         state.setInFlight = false;
         if (sentSig !== state.signature) {
-          if (!state.isDragging) render();
+          if (!state.isDragging && !state.isKnobDragging) render();
           return;
         }
         state.suppressPollUntil = Date.now() + 500;
         if (res && res.ok && Array.isArray(res.clips)) {
           state.clips = res.clips;
           state.lastError = '';
-        } else if (res && res.stale && !state.isDragging) {
+        } else if (res && res.stale && !state.isDragging && !state.isKnobDragging) {
           syncFromHost();
         } else if (res && res.error) {
           state.lastError = String(res.error);
         }
-        if (!state.isDragging) render();
+        if (!state.isDragging && !state.isKnobDragging) render();
         if (state.pendingPayload && state.pendingPayload.expectedSignature === state.signature) {
           flushSetVolume();
         }
@@ -422,7 +454,7 @@
       .catch(function (err) {
         state.setInFlight = false;
         state.lastError = err && err.message ? err.message : 'Volume update failed';
-        if (!state.isDragging) render();
+        if (!state.isDragging && !state.isKnobDragging) render();
         if (state.pendingPayload && state.pendingPayload.expectedSignature === state.signature) {
           flushSetVolume();
         }
@@ -432,7 +464,7 @@
   function scheduleHostSync(immediate) {
     if (state.baselineClips.length === 0 || !state.signature) return;
     state.suppressPollUntil = Date.now() + 650;
-    state.pendingPayload = buildPayloadForDb(state.currentDb);
+    state.pendingPayload = buildPayloadForDb(getEffectiveDb());
 
     if (state.debounceTimer) {
       clearTimeout(state.debounceTimer);
@@ -451,11 +483,22 @@
 
   function scheduleVolumeUpdate(nextDb, immediate, skipRender) {
     state.currentDb = clamp(round1(nextDb), MIN_UI_DB, MAX_UI_DB);
-    applyPreviewAudioGain(state.currentDb);
+    savePersistedTimelineState(state.currentDb, state.muted);
     if (!skipRender) {
       render();
     }
     scheduleHostSync(immediate);
+  }
+
+  function setMuted(nextMuted) {
+    state.muted = !!nextMuted;
+    savePersistedTimelineState(state.currentDb, state.muted);
+    render();
+    scheduleHostSync(true);
+  }
+
+  function toggleMute() {
+    setMuted(!state.muted);
   }
 
   function getClientX(e) {
@@ -466,20 +509,19 @@
     return 0;
   }
 
-  function refreshTrackRect() {
-    if (!dom.track || typeof dom.track.getBoundingClientRect !== 'function') {
-      dragRect = null;
-      return null;
-    }
-    var rect = dom.track.getBoundingClientRect();
-    if (rect && rect.width > 0) {
-      dragRect = rect;
-    }
-    return dragRect;
+  function getClientY(e) {
+    if (!e) return 0;
+    if (typeof e.clientY === 'number') return e.clientY;
+    if (e.touches && e.touches[0] && typeof e.touches[0].clientY === 'number') return e.touches[0].clientY;
+    if (e.changedTouches && e.changedTouches[0] && typeof e.changedTouches[0].clientY === 'number') return e.changedTouches[0].clientY;
+    return 0;
   }
 
   function clientXToFraction(clientX) {
-    var rect = refreshTrackRect();
+    if (!dom.track || typeof dom.track.getBoundingClientRect !== 'function') {
+      return dbToFraction(state.currentDb);
+    }
+    var rect = dom.track.getBoundingClientRect();
     if (!rect || rect.width <= 0) return dbToFraction(state.currentDb);
     return clamp((clientX - rect.left) / rect.width, 0, 1);
   }
@@ -488,23 +530,16 @@
     var frac = clientXToFraction(clientX);
     state.dragFrac = frac;
     var db = fractionToDb(frac);
+    if (state.muted && db > MIN_UI_DB) state.muted = false;
     state.currentDb = db;
-    // Immediate synchronous visual update so thumb stays 1:1 under cursor with zero frame lag
-    updateSliderVisuals(frac, db);
-    applyPreviewAudioGain(db);
+    updateControlsVisuals(frac, db);
     scheduleHostSync(false);
   }
 
   function stopDragging(commit) {
     if (!state.isDragging) return;
-    if (rafId && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    pendingVisualFrac = null;
     state.isDragging = false;
     state.dragFrac = null;
-    dragRect = null;
     if (activeDragCleanup) {
       activeDragCleanup();
       activeDragCleanup = null;
@@ -515,6 +550,121 @@
     } else {
       render();
     }
+  }
+
+  function stopKnobDragging(commit) {
+    if (!state.isKnobDragging) return;
+    state.isKnobDragging = false;
+    if (activeKnobCleanup) {
+      activeKnobCleanup();
+      activeKnobCleanup = null;
+    }
+    if (dom.knob) dom.knob.classList.remove('is-dragging');
+    if (commit) {
+      scheduleVolumeUpdate(state.currentDb, true, false);
+    } else {
+      render();
+    }
+  }
+
+  function bindKnobInteractions() {
+    if (!dom.knob || dom.knob.getAttribute('data-lv-knob-bound') === '1') return;
+    dom.knob.setAttribute('data-lv-knob-bound', '1');
+
+    var hasPointer = typeof window !== 'undefined' && 'PointerEvent' in window;
+
+    var startKnob = function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+
+      // Always clean up any stale listeners before registering new ones
+      if (activeKnobCleanup) {
+        activeKnobCleanup();
+        activeKnobCleanup = null;
+      }
+
+      if (state.isEditingDb && dom.dbInput) dom.dbInput.blur();
+      state.isKnobDragging = true;
+      dom.knob.classList.add('is-dragging');
+
+      var pointerId = e.pointerId;
+      if (pointerId !== undefined && typeof dom.knob.setPointerCapture === 'function') {
+        try { dom.knob.setPointerCapture(pointerId); } catch (err) {}
+      }
+
+      var startY = getClientY(e);
+      var startX = getClientX(e);
+      var startFrac = dbToFraction(state.currentDb);
+
+      var onMove = function (moveEvt) {
+        if (!state.isKnobDragging) return;
+        if (pointerId !== undefined && moveEvt.pointerId !== undefined && moveEvt.pointerId !== pointerId) return;
+        if (moveEvt.cancelable) moveEvt.preventDefault();
+        var dy = startY - getClientY(moveEvt);
+        var dx = getClientX(moveEvt) - startX;
+        var sensitivity = moveEvt.shiftKey ? 280 : 140;
+        var nextFrac = clamp(startFrac + (dx + dy) / sensitivity, 0, 1);
+        var db = fractionToDb(nextFrac);
+        if (state.muted && db > MIN_UI_DB) state.muted = false;
+        if (Math.abs(db - state.currentDb) >= 0.05) {
+          state.currentDb = db;
+          updateControlsVisuals(nextFrac, db);
+          scheduleHostSync(false);
+        }
+      };
+
+      var onEnd = function (endEvt) {
+        if (!state.isKnobDragging) return;
+        if (endEvt && pointerId !== undefined && endEvt.pointerId !== undefined && endEvt.pointerId !== pointerId) return;
+        if (pointerId !== undefined && typeof dom.knob.releasePointerCapture === 'function') {
+          try { dom.knob.releasePointerCapture(pointerId); } catch (err) {}
+        }
+        stopKnobDragging(true);
+      };
+
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        if (hasPointer) {
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', onEnd);
+          window.addEventListener('pointercancel', onEnd);
+          dom.knob.addEventListener('lostpointercapture', onEnd);
+        } else {
+          window.addEventListener('mousemove', onMove, { passive: false });
+          window.addEventListener('mouseup', onEnd);
+        }
+        window.addEventListener('blur', onEnd);
+
+        activeKnobCleanup = function () {
+          if (hasPointer) {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+            dom.knob.removeEventListener('lostpointercapture', onEnd);
+          } else {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onEnd);
+          }
+          window.removeEventListener('blur', onEnd);
+        };
+      }
+    };
+
+    if (hasPointer) dom.knob.addEventListener('pointerdown', startKnob);
+    else dom.knob.addEventListener('mousedown', startKnob);
+
+    dom.knob.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var step = e.shiftKey ? 0.2 : 1.0;
+      var dir = e.deltaY < 0 || e.deltaX > 0 ? 1 : -1;
+      scheduleVolumeUpdate(state.currentDb + dir * step, false, false);
+    }, { passive: false });
+
+    dom.knob.addEventListener('dblclick', function (e) {
+      e.stopPropagation();
+      scheduleVolumeUpdate(0, true, false);
+    });
   }
 
   function bindSliderInteractions() {
@@ -528,10 +678,12 @@
       if (e.cancelable) e.preventDefault();
       e.stopPropagation();
 
-      if (state.isEditingDb && dom.dbInput) {
-        dom.dbInput.blur();
+      if (activeDragCleanup) {
+        activeDragCleanup();
+        activeDragCleanup = null;
       }
-      closePresetsPopover();
+
+      if (state.isEditingDb && dom.dbInput) dom.dbInput.blur();
 
       state.isDragging = true;
       dom.sliderWrap.classList.add('is-dragging');
@@ -545,12 +697,14 @@
 
       var onMove = function (moveEvt) {
         if (!state.isDragging) return;
+        if (pointerId !== undefined && moveEvt.pointerId !== undefined && moveEvt.pointerId !== pointerId) return;
         if (moveEvt.cancelable) moveEvt.preventDefault();
         applyDragAtClientX(getClientX(moveEvt));
       };
 
       var onEnd = function (endEvt) {
         if (!state.isDragging) return;
+        if (endEvt && pointerId !== undefined && endEvt.pointerId !== undefined && endEvt.pointerId !== pointerId) return;
         if (pointerId !== undefined && typeof dom.sliderWrap.releasePointerCapture === 'function') {
           try { dom.sliderWrap.releasePointerCapture(pointerId); } catch (err) {}
         }
@@ -635,7 +789,6 @@
   function openDbNumericInput() {
     if (!dom.dbReadout || !dom.readout || state.isEditingDb) return;
     state.isEditingDb = true;
-    closePresetsPopover();
 
     var input = document.createElement('input');
     input.type = 'text';
@@ -653,13 +806,9 @@
       finished = true;
       state.isEditingDb = false;
       var val = commit ? parseDbInput(input.value) : null;
-      if (input.parentNode) {
-        input.parentNode.removeChild(input);
-      }
+      if (input.parentNode) input.parentNode.removeChild(input);
       dom.dbInput = null;
-      if (dom.dbReadout) {
-        dom.dbReadout.style.display = '';
-      }
+      if (dom.dbReadout) dom.dbReadout.style.display = '';
       if (commit && val !== null) {
         scheduleVolumeUpdate(val, true, false);
       } else {
@@ -696,90 +845,33 @@
     });
   }
 
-  function syncPresetInputs() {
-    dom.presetInputs.forEach(function (inp, idx) {
-      inp.value = String(round1(state.presets[idx]));
-    });
-  }
-
-  function openPresetsPopover() {
-    if (!dom.presetsPopover) return;
-    syncPresetInputs();
-    state.presetsOpen = true;
-    dom.presetsPopover.classList.add('is-open');
-    if (dom.presetBtn) dom.presetBtn.classList.add('is-open');
-  }
-
-  function closePresetsPopover() {
-    if (!dom.presetsPopover) return;
-    state.presetsOpen = false;
-    dom.presetsPopover.classList.remove('is-open');
-    if (dom.presetBtn) dom.presetBtn.classList.remove('is-open');
+  function bindQuickButtonInteractions() {
+    for (var i = 0; i < dom.qBtns.length; i++) {
+      (function (btn) {
+        if (btn.getAttribute('data-lv-qbound') === '1') return;
+        btn.setAttribute('data-lv-qbound', '1');
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var act = btn.getAttribute('data-lv-action');
+          if (act === 'mute') {
+            toggleMute();
+            return;
+          }
+          var dbVal = Number(btn.getAttribute('data-lv-db'));
+          if (isFinite(dbVal)) {
+            if (state.muted) state.muted = false;
+            scheduleVolumeUpdate(dbVal, true, false);
+          }
+        });
+      })(dom.qBtns[i]);
+    }
   }
 
   function applyPreset(index) {
     if (index < 0 || index >= state.presets.length) return;
     var db = clamp(round1(Number(state.presets[index])), MIN_UI_DB, MAX_UI_DB);
     scheduleVolumeUpdate(db, true, false);
-  }
-
-  function savePresetsFromInputs() {
-    var next = state.presets.slice();
-    dom.presetInputs.forEach(function (inp, idx) {
-      var parsed = parseDbInput(inp.value);
-      if (parsed !== null) {
-        next[idx] = parsed;
-      }
-    });
-    savePresets(next);
-    syncPresetInputs();
-    closePresetsPopover();
-  }
-
-  function bindPresetPopoverInteractions() {
-    if (!dom.presetBtn || dom.presetBtn.getAttribute('data-lv-preset-bound') === '1') return;
-    dom.presetBtn.setAttribute('data-lv-preset-bound', '1');
-
-    dom.presetBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (state.presetsOpen) closePresetsPopover();
-      else openPresetsPopover();
-    });
-
-    if (dom.presetsPopover) {
-      dom.presetsPopover.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var target = e.target;
-        if (!target || !target.getAttribute) return;
-        var applyIdx = target.getAttribute('data-preset-apply');
-        if (applyIdx !== null) {
-          applyPreset(Number(applyIdx));
-          return;
-        }
-        if (target.getAttribute('data-preset-save') === '1') {
-          savePresetsFromInputs();
-          return;
-        }
-        if (target.getAttribute('data-preset-reset') === '1') {
-          savePresets(DEFAULT_PRESETS.slice());
-          syncPresetInputs();
-        }
-      });
-
-      dom.presetInputs.forEach(function (inp) {
-        inp.addEventListener('keydown', function (e) {
-          e.stopPropagation();
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            savePresetsFromInputs();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            closePresetsPopover();
-          }
-        });
-      });
-    }
   }
 
   function isEditableTarget(el) {
@@ -810,9 +902,8 @@
       });
       if (nextClips.length > 0) {
         state.baselineAvgDb = clamp(Number(res.avgDb || 0), MIN_UI_DB, MAX_UI_DB);
-        if (!state.isDragging && !state.isEditingDb) {
+        if (!state.isDragging && !state.isKnobDragging && !state.isEditingDb) {
           state.currentDb = state.baselineAvgDb;
-          applyPreviewAudioGain(state.currentDb);
         }
       } else {
         state.baselineAvgDb = 0;
@@ -823,17 +914,24 @@
         clearTimeout(state.debounceTimer);
         state.debounceTimer = null;
       }
-      if (!state.isDragging) render();
+      if (!state.isDragging && !state.isKnobDragging) render();
       return;
     }
 
-    if (!state.isDragging && !state.isEditingDb && !state.setInFlight && !state.pendingPayload && Date.now() >= state.suppressPollUntil) {
+    if (!state.isDragging && !state.isKnobDragging && !state.isEditingDb && !state.setInFlight && !state.pendingPayload && Date.now() >= state.suppressPollUntil) {
+      var prevMixed = state.mixed;
+      var prevCount = state.clips.length;
       state.clips = nextClips;
       state.mixed = !!res.mixed;
-      if (nextClips.length > 0) {
-        state.currentDb = clamp(Number(res.avgDb || 0), MIN_UI_DB, MAX_UI_DB);
+      var nextDb = nextClips.length > 0 ? clamp(Number(res.avgDb || 0), MIN_UI_DB, MAX_UI_DB) : state.currentDb;
+      var dbChanged = nextClips.length > 0 && Math.abs(nextDb - state.currentDb) >= 0.05;
+      if (dbChanged) {
+        state.currentDb = nextDb;
       }
-      render();
+      // Only re-render when host feedback actually differs from current UI state (prevents feedback loops)
+      if (dbChanged || prevMixed !== state.mixed || prevCount !== nextClips.length) {
+        render();
+      }
     }
   }
 
@@ -879,12 +977,9 @@
     if (typeof window === 'undefined' || window.__sfxLiveVolumeEventsBound) return;
     window.__sfxLiveVolumeEventsBound = true;
 
-    var onGlobalRelease = function () { stopDragging(true); };
-
-    var onDocClick = function (e) {
-      if (!state.presetsOpen || !dom.readout) return;
-      if (e && e.target && dom.readout.contains(e.target)) return;
-      closePresetsPopover();
+    var onGlobalRelease = function () {
+      stopDragging(true);
+      stopKnobDragging(true);
     };
 
     var onKeyDown = function (e) {
@@ -893,8 +988,7 @@
         return;
       }
       if (e.key === '1' || e.key === '2' || e.key === '3') {
-        var idx = Number(e.key) - 1;
-        applyPreset(idx);
+        applyPreset(Number(e.key) - 1);
       }
     };
 
@@ -903,38 +997,28 @@
       window.addEventListener('sfx-timeline-selection-changed', syncFromHost);
       window.addEventListener('blur', onGlobalRelease);
       window.addEventListener('beforeunload', function () {
-        if (pollTimer) {
-          clearInterval(pollTimer);
-          pollTimer = null;
-        }
-        if (state.debounceTimer) {
-          clearTimeout(state.debounceTimer);
-          state.debounceTimer = null;
-        }
-        if (activeDragCleanup) {
-          activeDragCleanup();
-          activeDragCleanup = null;
-        }
-        if (typeof audioSubCleanup === 'function') {
-          try { audioSubCleanup(); } catch (err) {}
-          audioSubCleanup = null;
-        }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (state.debounceTimer) { clearTimeout(state.debounceTimer); state.debounceTimer = null; }
+        if (activeDragCleanup) { activeDragCleanup(); activeDragCleanup = null; }
+        if (activeKnobCleanup) { activeKnobCleanup(); activeKnobCleanup = null; }
         window.removeEventListener('focus', syncFromHost);
         window.removeEventListener('sfx-timeline-selection-changed', syncFromHost);
         window.removeEventListener('blur', onGlobalRelease);
         if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
           document.removeEventListener('keydown', onKeyDown);
-          document.removeEventListener('click', onDocClick);
         }
       });
     }
 
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', onKeyDown);
-      document.addEventListener('click', onDocClick);
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) stopDragging(false);
-        else syncFromHost();
+        if (document.hidden) {
+          stopDragging(false);
+          stopKnobDragging(false);
+        } else {
+          syncFromHost();
+        }
       });
     }
   }
@@ -942,13 +1026,11 @@
   function start() {
     attach();
     bindGlobalEvents();
-    bindPreviewAudioSubscription();
     syncFromHost();
 
     if (!pollTimer && typeof setInterval === 'function') {
       pollTimer = setInterval(function () {
         if (typeof document !== 'undefined' && document.hidden) return;
-        // Pause background ExtendScript polling when another full-screen tool or non-L tab is active
         if (typeof document !== 'undefined' && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains('sfx-has-tool-open')) {
           return;
         }
@@ -964,10 +1046,12 @@
 
   window.__sfxLiveVolume = {
     createElement: function () { return build(); },
-    mount: function () { attach(); bindPreviewAudioSubscription(); syncFromHost(); },
+    mount: function () { attach(); syncFromHost(); },
     syncNow: syncFromHost,
     setVolumeDb: function (db) { scheduleVolumeUpdate(Number(db), true, false); },
-    getLinearGain: function () { return dbToLinear(state.currentDb); },
+    setMuted: setMuted,
+    toggleMute: toggleMute,
+    getLinearGain: getEffectiveLinearGain,
     getPresets: function () { return state.presets.slice(); },
     setPreset: function (index, db) {
       if (index < 0 || index > 2) return;
@@ -976,13 +1060,9 @@
       var next = state.presets.slice();
       next[index] = parsed;
       savePresets(next);
-      if (state.presetsOpen) syncPresetInputs();
     },
     applyPreset: applyPreset,
-    resetPresets: function () {
-      savePresets(DEFAULT_PRESETS.slice());
-      if (state.presetsOpen) syncPresetInputs();
-    },
+    resetPresets: function () { savePresets(DEFAULT_PRESETS.slice()); },
     getState: function () {
       return {
         connected: state.connected,
@@ -990,10 +1070,13 @@
         signature: state.signature,
         count: state.clips.length,
         currentDb: state.currentDb,
-        linearGain: dbToLinear(state.currentDb),
+        effectiveDb: getEffectiveDb(),
+        muted: state.muted,
+        linearGain: getEffectiveLinearGain(),
         baselineAvgDb: state.baselineAvgDb,
         mixed: state.mixed,
         isDragging: state.isDragging,
+        isKnobDragging: state.isKnobDragging,
         isEditingDb: state.isEditingDb,
         presets: state.presets.slice(),
         clips: state.clips.slice()

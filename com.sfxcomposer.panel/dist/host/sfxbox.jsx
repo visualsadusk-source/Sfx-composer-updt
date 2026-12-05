@@ -2065,6 +2065,51 @@ SFXBox.premiere = (function () {
     return name + '@' + startTicks + '#' + String(fallbackIdx || 0);
   }
 
+  function collectLiveVolumeItems(seq) {
+    var items = [];
+    var videoOnlyCount = 0;
+    var scope = 'selection';
+    var sel = null;
+    try { sel = seq.getSelection(); } catch (eSel) { sel = null; }
+    var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+
+    for (var i = 0; i < count; i += 1) {
+      var item = sel[i];
+      if (!item) continue;
+      if (!isAudioTrackItem(item)) {
+        videoOnlyCount += 1;
+        continue;
+      }
+      if (findVolumeLevelParam(item)) {
+        items.push(item);
+      }
+    }
+
+    // If no audio clips are selected, target all active audio clips on the sequence
+    // (including music and timeline audio) so Live Volume works immediately during playback.
+    if (items.length === 0 && seq.audioTracks) {
+      scope = 'sequence';
+      var tCount = seq.audioTracks.numTracks || 0;
+      for (var t = 0; t < tCount; t += 1) {
+        var trk = seq.audioTracks[t];
+        if (!trk || !trk.clips) continue;
+        var isMutedTrk = false;
+        try { if (typeof trk.isMuted === 'function') isMutedTrk = !!trk.isMuted(); } catch (eM) {}
+        if (isMutedTrk) continue;
+        var cCount = trk.clips.numItems !== undefined ? trk.clips.numItems : (trk.clips.length || 0);
+        for (var c = 0; c < cCount; c += 1) {
+          var clip = trk.clips[c];
+          if (!clip) continue;
+          if (findVolumeLevelParam(clip)) {
+            items.push(clip);
+          }
+        }
+      }
+    }
+
+    return { items: items, videoOnlyCount: videoOnlyCount, scope: scope };
+  }
+
   api.getSelectedAudioVolume = function () {
     var seq = activeSequence();
     if (!seq) {
@@ -2084,39 +2129,17 @@ SFXBox.premiere = (function () {
       };
     }
 
-    var sel;
-    try { sel = seq.getSelection(); } catch (e) {
-      return {
-        ok: false,
-        host: 'premiere',
-        connected: true,
-        hasSequence: true,
-        timelineName: String(seq.name || ''),
-        count: 0,
-        videoOnlyCount: 0,
-        clips: [],
-        avgDb: 0,
-        mixed: false,
-        signature: '',
-        reason: e.message
-      };
-    }
-
-    var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    var target = collectLiveVolumeItems(seq);
+    var items = target.items;
+    var videoOnlyCount = target.videoOnlyCount;
     var clips = [];
-    var videoOnlyCount = 0;
     var sumDb = 0;
     var minDb = null;
     var maxDb = null;
-    var sigParts = [];
+    var sigParts = [target.scope];
 
-    for (var i = 0; i < count; i += 1) {
-      var item = sel[i];
-      if (!item) continue;
-      if (!isAudioTrackItem(item)) {
-        videoOnlyCount += 1;
-        continue;
-      }
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
       var levelProp = findVolumeLevelParam(item);
       if (!levelProp) continue;
 
@@ -2154,6 +2177,7 @@ SFXBox.premiere = (function () {
       host: 'premiere',
       connected: true,
       hasSequence: true,
+      scope: target.scope,
       timelineName: String(seq.name || ''),
       count: clips.length,
       videoOnlyCount: videoOnlyCount,
@@ -2168,34 +2192,28 @@ SFXBox.premiere = (function () {
     params = params || {};
     var seq = activeSequence();
     if (!seq) {
-      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before adjusting clip volume.');
+      return SFXBox.fail('host/no-active-timeline', 'Open a sequence in Premiere Pro before adjusting timeline volume.');
     }
 
-    var sel;
-    try { sel = seq.getSelection(); } catch (e) {
-      return SFXBox.fail('host/selection-error', 'Could not read timeline selection.');
-    }
-
-    var count = sel ? (sel.numItems !== undefined ? sel.numItems : sel.length) : 0;
+    var target = collectLiveVolumeItems(seq);
+    var items = target.items;
+    var count = items.length;
     if (count === 0) {
-      return SFXBox.fail('host/no-selection', 'Select one or more audio clips on the timeline.');
+      return SFXBox.fail('host/no-selection', 'No audio clips found on the active timeline.');
     }
 
-    // Stale selection guard: verify active audio selection matches expectedSignature
+    // Stale selection guard: verify active audio target matches expectedSignature
     if (params.expectedSignature) {
-      var curParts = [];
+      var curParts = [target.scope];
       for (var si = 0; si < count; si += 1) {
-        var sItem = sel[si];
-        if (!sItem || !isAudioTrackItem(sItem)) continue;
-        if (!findVolumeLevelParam(sItem)) continue;
-        curParts.push(getClipStableId(sItem, si));
+        curParts.push(getClipStableId(items[si], si));
       }
       if (curParts.join('|') !== String(params.expectedSignature)) {
         return {
           ok: false,
           stale: true,
           host: 'premiere',
-          error: 'Selection changed before volume update was applied.'
+          error: 'Timeline audio selection changed before volume update was applied.'
         };
       }
     }
@@ -2217,8 +2235,8 @@ SFXBox.premiere = (function () {
     var skippedKeyframed = 0;
 
     for (var i = 0; i < count; i += 1) {
-      var item = sel[i];
-      if (!item || !isAudioTrackItem(item)) continue;
+      var item = items[i];
+      if (!item) continue;
 
       var levelProp = findVolumeLevelParam(item);
       if (!levelProp) continue;
@@ -5255,6 +5273,161 @@ SFXBox.aftereffects = (function () {
     return { ok: true, host: 'aftereffects', updatedCount: updated };
   };
 
+  function collectAeLiveVolumeLayers(comp) {
+    var layers = [];
+    var scope = 'selection';
+    var sel = comp.selectedLayers || [];
+    for (var i = 0; i < sel.length; i += 1) {
+      var l = sel[i];
+      if (!l || !l.hasAudio) continue;
+      var ag = l.property('ADBE Audio Group');
+      if (ag && ag.property('ADBE Audio Levels')) {
+        layers.push(l);
+      }
+    }
+    if (layers.length === 0) {
+      scope = 'comp';
+      for (var j = 1; j <= comp.numLayers; j += 1) {
+        var layer = comp.layer(j);
+        if (!layer || !layer.hasAudio || !layer.audioEnabled) continue;
+        var agAll = layer.property('ADBE Audio Group');
+        if (agAll && agAll.property('ADBE Audio Levels')) {
+          layers.push(layer);
+        }
+      }
+    }
+    return { layers: layers, scope: scope };
+  }
+
+  api.getSelectedAudioVolume = function () {
+    var comp = app.project ? app.project.activeItem : null;
+    if (!comp || !(comp instanceof CompItem)) {
+      return {
+        ok: true,
+        host: 'aftereffects',
+        connected: true,
+        hasSequence: false,
+        timelineName: '',
+        count: 0,
+        videoOnlyCount: 0,
+        clips: [],
+        avgDb: 0,
+        mixed: false,
+        signature: '',
+        reason: 'No active composition'
+      };
+    }
+
+    var target = collectAeLiveVolumeLayers(comp);
+    var clips = [];
+    var sumDb = 0;
+    var minDb = null;
+    var maxDb = null;
+    var sigParts = [target.scope];
+
+    for (var i = 0; i < target.layers.length; i += 1) {
+      var layer = target.layers[i];
+      var ag = layer.property('ADBE Audio Group');
+      var lp = ag ? ag.property('ADBE Audio Levels') : null;
+      if (!lp) continue;
+      var val = lp.value;
+      var db = (val && val.length) ? (Number(val[0]) + Number(val[val.length > 1 ? 1 : 0])) / 2 : Number(val || 0);
+      if (isNaN(db)) db = 0;
+      db = Math.round(db * 100) / 100;
+      var id = 'ae_' + String(layer.index) + '_' + String(layer.name || 'Layer');
+      clips.push({
+        id: id,
+        name: String(layer.name || 'Audio Layer'),
+        db: db,
+        raw: db,
+        muted: db <= -96,
+        timeVarying: lp.numKeys > 0
+      });
+      sigParts.push(id);
+      sumDb += db;
+      if (minDb === null || db < minDb) minDb = db;
+      if (maxDb === null || db > maxDb) maxDb = db;
+    }
+
+    var avgDb = clips.length > 0 ? Math.round((sumDb / clips.length) * 100) / 100 : 0;
+    var mixed = (clips.length > 1 && minDb !== null && maxDb !== null && (maxDb - minDb) > 0.15);
+
+    return {
+      ok: true,
+      host: 'aftereffects',
+      connected: true,
+      hasSequence: true,
+      scope: target.scope,
+      timelineName: String(comp.name || ''),
+      count: clips.length,
+      videoOnlyCount: 0,
+      clips: clips,
+      avgDb: avgDb,
+      mixed: mixed,
+      signature: sigParts.join('|')
+    };
+  };
+
+  api.setSelectedAudioVolume = function (params) {
+    params = params || {};
+    var comp = app.project ? app.project.activeItem : null;
+    if (!comp || !(comp instanceof CompItem)) {
+      return SFXBox.fail('host/no-active-timeline', 'Open a composition in After Effects before adjusting timeline volume.');
+    }
+
+    var target = collectAeLiveVolumeLayers(comp);
+    if (target.layers.length === 0) {
+      return SFXBox.fail('host/no-selection', 'No audio layers found in the active composition.');
+    }
+
+    var targetMap = {};
+    var hasTargetMap = false;
+    if (params.targets && params.targets.length) {
+      hasTargetMap = true;
+      for (var ti = 0; ti < params.targets.length; ti += 1) {
+        var tObj = params.targets[ti];
+        if (tObj && tObj.id !== undefined) {
+          targetMap[String(tObj.id)] = Number(tObj.db);
+        }
+      }
+    }
+
+    var updatedClips = [];
+    var sumDb = 0;
+    app.beginUndoGroup('SFX Composer Live Timeline Volume');
+    try {
+      for (var i = 0; i < target.layers.length; i += 1) {
+        var layer = target.layers[i];
+        var ag = layer.property('ADBE Audio Group');
+        var lp = ag ? ag.property('ADBE Audio Levels') : null;
+        if (!lp) continue;
+        var id = 'ae_' + String(layer.index) + '_' + String(layer.name || 'Layer');
+        var targetDb = null;
+        if (hasTargetMap && targetMap[id] !== undefined && !isNaN(targetMap[id])) {
+          targetDb = targetMap[id];
+        } else if (params.db !== undefined && params.db !== null && !isNaN(Number(params.db))) {
+          targetDb = Number(params.db);
+        } else {
+          continue;
+        }
+        targetDb = SFXBox.u.clamp(targetDb, -96, 12);
+        lp.setValue([targetDb, targetDb]);
+        updatedClips.push({ id: id, name: String(layer.name || 'Audio Layer'), db: targetDb, muted: targetDb <= -96 });
+        sumDb += targetDb;
+      }
+    } finally {
+      app.endUndoGroup();
+    }
+
+    return {
+      ok: true,
+      host: 'aftereffects',
+      count: updatedClips.length,
+      avgDb: updatedClips.length > 0 ? Math.round((sumDb / updatedClips.length) * 100) / 100 : 0,
+      clips: updatedClips
+    };
+  };
+
   return api;
 })();
 
@@ -5464,6 +5637,25 @@ function readTrim(raw) {
   return { inSeconds: inSeconds, outSeconds: outSeconds };
 }
 
+SFXBox.getHostMeta = function (kind, verStr) {
+  var major = 0;
+  var m = String(verStr || '').match(/(\d+)/);
+  if (m) major = parseInt(m[1], 10);
+  var year = null;
+  if (kind === 'premiere') {
+    if (major === 13) year = 2019;
+    else if (major === 14) year = 2020;
+    else if (major === 15) year = 2021;
+    else if (major >= 22 && major <= 28) year = 2000 + major;
+  } else if (kind === 'aftereffects') {
+    if (major === 16) year = 2019;
+    else if (major === 17) year = 2020;
+    else if (major === 18) year = 2021;
+    else if (major >= 22 && major <= 28) year = 2000 + major;
+  }
+  return { majorVersion: major, adobeYear: year };
+};
+
 SFXBox.commands = {
   'system.handshake': function (params) {
     var kind = SFXBox.detectHost();
@@ -5474,10 +5666,23 @@ SFXBox.commands = {
         'BridgeTalk.appName did not match Premiere Pro or After Effects.'
       );
     }
+    var adapter = SFXBox.adapter();
+    var appVer = adapter.appVersion();
+    var meta = SFXBox.getHostMeta(kind, appVer);
+    var caps = {
+      hasQE: kind === 'premiere' && typeof app !== 'undefined' && typeof app.enableQE === 'function',
+      hasUndoGroup: kind === 'aftereffects' && typeof app !== 'undefined' && typeof app.beginUndoGroup === 'function',
+      hasActiveTimeline: kind === 'premiere'
+        ? !!(typeof app !== 'undefined' && app.project && app.project.activeSequence)
+        : !!(typeof app !== 'undefined' && app.project && app.project.activeItem && app.project.activeItem instanceof CompItem)
+    };
     return {
       hostKind: kind === 'premiere' ? 'premiere' : 'aftereffects',
-      appVersion: SFXBox.adapter().appVersion(),
+      appVersion: appVer,
+      adobeYear: meta.adobeYear,
+      majorVersion: meta.majorVersion,
       hostBundleVersion: SFXBox.VERSION,
+      capabilities: caps,
       echo: String(params && params.nonce !== undefined ? params.nonce : '')
     };
   },

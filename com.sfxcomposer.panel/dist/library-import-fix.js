@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (library-import-fix.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /* ==========================================================================
    SFX COMPOSER — MAIN SFX LIBRARY FOLDER IMPORT REPAIR
    Scope: Main SFX Library only (services.fs, services.bridge fs.pickFolder,

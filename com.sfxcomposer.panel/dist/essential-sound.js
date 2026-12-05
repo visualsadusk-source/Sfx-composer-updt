@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (essential-sound.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /*
   SFX Composer — Essential Sound (Browse panel bridge)
 

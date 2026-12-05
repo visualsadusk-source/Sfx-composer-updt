@@ -1,3 +1,8 @@
+/*!
+ * SFX Composer Pro — Top Navigation & Header Menu
+ * Copyright (c) 2026 SFX Composer. All rights reserved.
+ * Official Website: https://sfxcomposer.in/
+ */
 /*
   SFX Composer — header menu.
 
@@ -87,18 +92,20 @@
     utilsGroup.id = 'sfx-hm-right-utils';
     utilsGroup.className = 'sfx-hm__utils';
 
-    // Message from Creator + Plugin Update button
+    // Notification Center & Plugin Updates button
     var annBtn = document.createElement('button');
     annBtn.type = 'button';
     annBtn.id = 'sfx-hm-ann-btn';
     annBtn.className = 'sfx-hm__util-btn';
-    annBtn.title = 'Message from Creator & Plugin Updates';
+    annBtn.title = 'Notification Center & Plugin Updates';
+    annBtn.setAttribute('aria-label', 'Notification Center');
     annBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
       '<span id="sfx-hm-ann-badge" class="sfx-hm__unread-dot" style="display:none;">0</span>';
     annBtn.addEventListener('click', function (e) {
       e.stopPropagation();
-      if (window.__sfxAnnouncements) window.__sfxAnnouncements.openModal();
+      if (window.__sfxNotificationCenter) window.__sfxNotificationCenter.toggleModal();
+      else if (window.__sfxAnnouncements) window.__sfxAnnouncements.openModal();
     });
     utilsGroup.appendChild(annBtn);
 

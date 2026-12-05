@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (audio-tools.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 
 ;(function(){
   if (typeof window === 'undefined' || window.__sfxAtMouseScoped) return;

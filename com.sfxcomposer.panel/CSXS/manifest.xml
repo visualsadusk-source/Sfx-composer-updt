@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   SFX Composer — CEP extension manifest.
+  Copyright (c) 2026 SFX Composer (https://sfxcomposer.in/). All rights reserved.
+  Proprietary software. Unauthorized redistribution or tampering is prohibited.
 
   A single Extension declaration serves both Premiere Pro and After Effects.
   CEP matches the running application against HostList at load time, so one

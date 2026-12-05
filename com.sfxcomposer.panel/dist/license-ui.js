@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (license-ui.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /*
   SFX Composer — Professional License Activation UI (Direct Authentication)
   Matches SFX Composer dark design system (#0e0e11, blue accent #0a84ff).
@@ -43,7 +49,7 @@
       '      ' + ICONS.shield,
       '    </div>',
       '    <h2 class="sfx-lic__title" id="sfx-lic-card-title">Activate SFX Composer</h2>',
-      '    <p class="sfx-lic__subtitle" id="sfx-lic-card-subtitle">Enter your registered email and license key to activate.</p>',
+      '    <p class="sfx-lic__subtitle" id="sfx-lic-card-subtitle">Enter your registered Gmail / email address and license key to activate.</p>',
       '  </div>',
       '',
       '  <!-- Body -->',
@@ -57,12 +63,12 @@
       '      </div>',
       '    </div>',
       '',
-      '    <!-- Direct Authentication Form -->',
+      '    <!-- Registered Email + License Key Activation Form -->',
       '    <form id="sfx-lic-form" autocomplete="off" onsubmit="return false;">',
       '      <div class="sfx-lic__form-group">',
-      '        <label class="sfx-lic__label" for="sfx-lic-email">Registered Email</label>',
+      '        <label class="sfx-lic__label" for="sfx-lic-email">Registered Gmail / Email Address</label>',
       '        <div class="sfx-lic__input-wrap">',
-      '          <input type="email" id="sfx-lic-email" class="sfx-lic__input" placeholder="name@example.com" required spellcheck="false" />',
+      '          <input type="email" id="sfx-lic-email" class="sfx-lic__input" placeholder="yourname@gmail.com" required spellcheck="false" />',
       '        </div>',
       '      </div>',
       '      <div class="sfx-lic__form-group" style="margin-top: 14px;">',
@@ -82,8 +88,8 @@
       '',
       '  <!-- Footer -->',
       '  <div class="sfx-lic__footer">',
-      '    <a class="sfx-lic__link" href="https://sfxcomposer.com/pricing" target="_blank" rel="noopener">Purchase License</a>',
-      '    <a class="sfx-lic__link" href="mailto:support@sfxcomposer.com">Contact Support</a>',
+      '    <a class="sfx-lic__link" href="https://sfxcomposer.in/#pricing" target="_blank" rel="noopener">Purchase License</a>',
+      '    <a class="sfx-lic__link" href="mailto:support@sfxcomposer.in">Contact Support</a>',
       '  </div>',
       '</div>'
     ].join('\n');
@@ -96,8 +102,8 @@
 
   function setupGateListeners() {
     var form = gateOverlay.querySelector('#sfx-lic-form');
-    var keyInput = gateOverlay.querySelector('#sfx-lic-key');
     var emailInput = gateOverlay.querySelector('#sfx-lic-email');
+    var keyInput = gateOverlay.querySelector('#sfx-lic-key');
     var eyeBtn = gateOverlay.querySelector('#sfx-lic-eye');
     var closeBtn = gateOverlay.querySelector('#sfx-lic-close');
     var btn = gateOverlay.querySelector('#sfx-lic-btn');
@@ -135,26 +141,33 @@
       keyInput.value = parts.join('-');
     });
 
-    // Direct License Verification & Activation Submit Handler
+    // Registered Email + License Key Verification & Activation Submit Handler
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
-      var email = emailInput.value.trim().toLowerCase();
+      var email = emailInput ? emailInput.value.trim().toLowerCase() : '';
       var key = keyInput.value.trim().toUpperCase();
 
-      if (!email || !key) {
-        showBanner('warning', 'Missing Details', 'Please enter your registered email and license key.');
+      if (!email || email.indexOf('@') === -1) {
+        showBanner('warning', 'Missing Email Address', 'Please enter the Gmail / email address associated with your license or trial key.');
+        return;
+      }
+      if (!key || key.length < 10) {
+        showBanner('warning', 'Missing License Key', 'Please enter your SFX Composer license key.');
         return;
       }
 
       setBtnLoading(btn, '#sfx-lic-btn-text', true, 'Verifying & Activating...');
-      showBanner('info', 'Verifying License...', 'Connecting to server to validate credentials...');
+      showBanner('info', 'Verifying License...', 'Validating your registered email, license key, and cryptographic device proof...');
 
       try {
         var res = await window.__sfxLicense.activate(email, key);
         setBtnLoading(btn, '#sfx-lic-btn-text', false, 'Verify & Activate');
 
         if (res.ok) {
-          showBanner('success', 'Activation Successful! Welcome to SFX Composer.', 'License validated. Initializing SFX Composer...');
+          var title = res.isTrial
+            ? '72-Hour Free Trial Activated!'
+            : 'Activation Successful! Welcome to SFX Composer.';
+          showBanner('success', title, res.message || 'License validated. Initializing SFX Composer...');
           setTimeout(function () {
             unlockPlugin();
             if (window.__sfxWelcome && !window.__sfxWelcome.isOnboardingCompleted()) {
@@ -173,26 +186,47 @@
 
   function handleActivationError(code, message) {
     switch (code) {
-      case 'INVALID_KEY':
-        showBanner('error', 'Invalid License Key', 'The license key provided is invalid. Please check for typos.');
+      case 'INVALID_EMAIL':
+        showBanner('error', 'Invalid Email Address', message || 'Please enter a valid registered Gmail or email address.');
         break;
       case 'EMAIL_MISMATCH':
-        showBanner('error', 'Email Mismatch', 'The email provided does not match the registered license owner.');
+        showBanner('error', 'Email Mismatch', message || 'The email address does not match the email associated with this license key.');
+        break;
+      case 'INVALID_KEY':
+        showBanner('error', 'Invalid License Key', message || 'The license key provided is invalid. Please check for typos.');
+        break;
+      case 'DEVICE_TRIAL_ALREADY_USED':
+        showBanner('error', 'Free Trial Already Used', message || 'This computer has already used its one-time 72-hour free trial. Please purchase a license to continue.');
+        break;
+      case 'TRIAL_DEVICE_BOUND':
+        showBanner('error', 'Trial Bound to Another Computer', message || 'This trial key is already bound to another workstation.');
+        break;
+      case 'TRIAL_EXPIRED':
+      case 'TRIAL_PENDING_EXPIRED':
+      case 'EXPIRED':
+        showBanner('error', 'Trial Expired', message || 'Your 72-hour free trial has expired. Please purchase a full license to continue.');
+        break;
+      case 'TRIAL_REVOKED':
+      case 'REVOKED':
+        showBanner('error', 'License Revoked', message || 'This license has been revoked. Contact support if you believe this is in error.');
+        break;
+      case 'INVALID_DEVICE_PROOF':
+      case 'INVALID_DEVICE_SIGNATURE':
+      case 'NONCE_REPLAYED':
+      case 'NONCE_EXPIRED':
+        showBanner('error', 'Device Verification Failed', message || 'Cryptographic device verification failed. Please check your system clock and try again.');
         break;
       case 'ALREADY_ACTIVATED':
         showBanner('error', 'Device Limit Reached (1/1)', 'This license is already active on another workstation. Please deactivate it on that machine first, or contact support for a device reset.');
         break;
-      case 'REVOKED':
-        showBanner('error', 'License Revoked', 'This license has been revoked. Contact support if you believe this is in error.');
-        break;
-      case 'EXPIRED':
-        showBanner('error', 'License Expired', 'This license has expired. Please renew your license.');
+      case 'CONFIG_ERROR':
+        showBanner('error', 'Server Configuration Error', message || 'Activation service configuration is incomplete. Please contact support.');
         break;
       case 'SERVER_UNAVAILABLE':
         showBanner('error', 'Server Unavailable', 'Unable to reach the activation server. Please check your internet connection.');
         break;
       default:
-        showBanner('error', 'Activation Failed', message || 'An error occurred during activation. Please verify your credentials.');
+        showBanner('error', 'Activation Failed', message || 'An error occurred during activation. Please verify your email and license key.');
         break;
     }
   }
@@ -280,7 +314,7 @@
       '  </div>',
       '  <div class="sfx-license-row">',
       '    <span class="sfx-license-label">License Tier</span>',
-      '    <span class="sfx-license-val">SFX Composer Pro (Studio)</span>',
+      '    <span class="sfx-license-val">' + escapeHtml(status.licenseType || 'SFX Composer Pro (Studio)') + '</span>',
       '  </div>',
       '  <div class="sfx-license-row">',
       '    <span class="sfx-license-label">Active Workstation</span>',
@@ -354,7 +388,10 @@
 
     var status = window.__sfxLicense.getStatus();
     if (!status.isActivated) {
-      lockPluginWithGate();
+      var initialReason = status.status === 'expired'
+        ? 'Your 72-hour free trial has expired. Enter a paid license key or purchase a license to continue.'
+        : (status.status === 'revoked' ? 'Your license has been revoked.' : null);
+      lockPluginWithGate(initialReason);
     } else {
       unlockPlugin();
     }
@@ -362,7 +399,10 @@
     // Subscribe to license changes
     window.__sfxLicense.subscribe(function (cur) {
       if (!cur.isActivated) {
-        lockPluginWithGate(cur.status === 'revoked' ? 'Your license has been revoked.' : null);
+        var reason = cur.status === 'expired'
+          ? 'Your 72-hour free trial has expired. Enter a paid license key or purchase a license to continue.'
+          : (cur.status === 'revoked' ? 'Your license has been revoked.' : null);
+        lockPluginWithGate(reason);
       } else {
         unlockPlugin();
       }

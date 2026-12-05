@@ -1,3 +1,9 @@
+/*!
+ * SFX Composer — Proprietary Adobe CEP Plugin (workspace-settings.js)
+ * Original Owner: SFX Composer | Official Domain: https://sfxcomposer.in/
+ * Copyright (c) 2026 SFX Composer. All Rights Reserved.
+ * Proprietary software. Preserve original ownership attribution.
+ */
 /* SFX Composer — Workspace Settings, Display Mode, Visible Tabs, Auto Save & Message from Creator */
 (function (global) {
   'use strict';
@@ -823,13 +829,15 @@
 
   function startAnnouncementPolling() {
     if (pollTimerId || typeof setInterval !== 'function') return;
-    // Initial fetch shortly after startup
+    // Initial fetch shortly after startup — defer to unified Smart Notification Center if loaded
     setTimeout(function () {
+      if (global.__sfxNotificationCenter) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       fetchAnnouncements(true).catch(function () {});
     }, 1500);
 
     pollTimerId = setInterval(function () {
+      if (global.__sfxNotificationCenter) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       if (activePopupId) return;
       fetchAnnouncements(true).catch(function () {});
@@ -839,6 +847,7 @@
     }
     if (typeof global.addEventListener === 'function') {
       global.addEventListener('focus', function () {
+        if (global.__sfxNotificationCenter) return;
         if (!activePopupId) fetchAnnouncements(true).catch(function () {});
       });
     }

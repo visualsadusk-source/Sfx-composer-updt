@@ -1,3 +1,8 @@
+/*!
+ * SFX Composer Pro — Automatic Update System & About/Update UI
+ * Copyright (c) 2026 SFX Composer. All rights reserved.
+ * Official Website: https://sfxcomposer.in/
+ */
 /* ==========================================================================
    SFX Composer — GitHub Automatic Update System & About/Update UI
    Official Repository: https://github.com/visualsadusk-source/Sfx-composer-updt
@@ -671,20 +676,27 @@
         saveStorage(CONFIG.STORAGE_KEYS.CACHED_MANIFEST, JSON.stringify(manifest));
 
         var cmp = compareVersions(manifest.latest_version, state.installedVersion);
+        if (typeof window !== 'undefined' && window.__sfxNotificationCenter && typeof window.__sfxNotificationCenter.syncUpdateNotification === 'function') {
+          window.__sfxNotificationCenter.syncUpdateNotification(manifest);
+        }
         if (cmp > 0) {
           state.statusText = 'Update available: v' + manifest.latest_version;
           state.statusKind = 'available';
 
-          var dismissed = getStorage(CONFIG.STORAGE_KEYS.DISMISSED_VERSION);
           var alreadyShownThisSession = !!state.sessionNotifiedVersions[manifest.latest_version];
-          var shouldNotify = isManual || (
-            !alreadyShownThisSession &&
-            (manifest.mandatory || (dismissed !== manifest.latest_version && !isRemindLaterActive()))
-          );
+          var shouldNotify = isManual || !alreadyShownThisSession;
 
           if (shouldNotify) {
             state.sessionNotifiedVersions[manifest.latest_version] = true;
-            showUpdateNotification(manifest);
+            if (typeof window !== 'undefined' && window.__sfxNotificationCenter) {
+              if (isManual) {
+                window.__sfxNotificationCenter.openModal();
+              } else {
+                window.__sfxNotificationCenter.evaluateLaunchNotifications();
+              }
+            } else {
+              showUpdateNotification(manifest);
+            }
           }
 
           refreshAllUI();
@@ -1057,6 +1069,7 @@
       '<div class="sfx-update-card">',
       '  <div class="sfx-update-row"><span class="sfx-update-label">Installed Version</span><span class="sfx-update-val">v' + escapeHtml(state.installedVersion) + '</span></div>',
       '  <div class="sfx-update-row"><span class="sfx-update-label">Update Status</span><span class="sfx-update-val">' + escapeHtml(state.statusText) + '</span></div>',
+      '  <div class="sfx-update-row"><span class="sfx-update-label">Publisher</span><span class="sfx-update-val">&copy; 2026 SFX Composer · sfxcomposer.in</span></div>',
       '</div>',
       '<button type="button" class="sfx-about-changelog-toggle" id="sfx-about-cl-btn"><span>Changelog</span>' + ICONS.chevron + '</button>',
       '<ul class="sfx-update-notes-list sfx-about-changelog-list" id="sfx-about-cl-list" style="display:' + (state.changelogExpanded ? 'flex' : 'none') + '">' + notesHtml + '</ul>'
