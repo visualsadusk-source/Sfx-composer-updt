@@ -1,29 +1,29 @@
-﻿{
-    "product":  "SFX Composer",
-    "extension_id":  "com.sfxcomposer.panel",
-    "latest_version":  "2.2.3",
-    "minimum_version":  "2.0.0",
-    "release_date":  "2026-12-05",
-    "mandatory":  false,
-    "release_notes_url":  "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.3",
-    "changelog":  [
-                      "Precision Live Volume Control: Fixed pointer-to-thumb coordinate tracking, added inline dB numeric entry, configurable keyboard presets (1-3), and real-time preview audio gain.",
-                      "Global Performance Optimization: Eliminated double-obfuscation bundle bloat, batched Analytics persistence (1.78ms per 1000 events), scoped MutationObservers, and chunked Audio Tools scanning.",
-                      "Main SFX Library Folder Import: Added native CEP fallback, symlink \u0026 legacy Node readdir support, normalized path checks, and Windows EPERM atomic write retries.",
-                      "SFX Preset Library 2.0: Fixed timeline.getSfxArrangement timeout caps, added folder/audio import, .sfxproj project save/reopen, real media verification, and async disk persistence."
-                  ],
-    "downloads":  {
-                      "windows":  {
-                                      "url":  "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/sfx-composer-pro-v2.2.3-signed.zxp",
-                                      "sha256":  "be1b90a8e50654966f8c4e7833ddd0704791f43ee701d237b7dce08387f8697f",
-                                      "size_bytes":  2829873,
-                                      "package_type":  "zxp"
-                                  },
-                      "macos":  {
-                                    "url":  "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/sfx-composer-pro-v2.2.3-signed.zxp",
-                                    "sha256":  "be1b90a8e50654966f8c4e7833ddd0704791f43ee701d237b7dce08387f8697f",
-                                    "size_bytes":  2829873,
-                                    "package_type":  "zxp"
-                                }
-                  }
+{
+  "product": "SFX Composer",
+  "extension_id": "com.sfxcomposer.panel",
+  "latest_version": "2.2.3",
+  "minimum_version": "2.0.0",
+  "release_date": "2026-12-05",
+  "mandatory": false,
+  "release_notes_url": "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.3",
+  "changelog": [
+    "Precision Live Volume Control: Fixed pointer-to-thumb coordinate tracking, added inline dB numeric entry, configurable keyboard presets (1-3), and real-time preview audio gain.",
+    "Global Performance Optimization: Eliminated double-obfuscation bundle bloat, batched Analytics persistence (1.78ms per 1000 events), scoped MutationObservers, and chunked Audio Tools scanning.",
+    "Main SFX Library Folder Import: Added native CEP fallback, symlink & legacy Node readdir support, normalized path checks, and Windows EPERM atomic write retries.",
+    "SFX Preset Library 2.0: Fixed timeline.getSfxArrangement timeout caps, added folder/audio import, .sfxproj project save/reopen, real media verification, and async disk persistence."
+  ],
+  "downloads": {
+    "windows": {
+      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/sfx-composer-pro-v2.2.3-signed.zxp",
+      "sha256": "be1b90a8e50654966f8c4e7833ddd0704791f43ee701d237b7dce08387f8697f",
+      "size_bytes": 2829873,
+      "package_type": "zxp"
+    },
+    "macos": {
+      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/sfx-composer-pro-v2.2.3-signed.zxp",
+      "sha256": "be1b90a8e50654966f8c4e7833ddd0704791f43ee701d237b7dce08387f8697f",
+      "size_bytes": 2829873,
+      "package_type": "zxp"
+    }
+  }
 }
