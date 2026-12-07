@@ -23,10 +23,10 @@
 
   <ExecutionEnvironment>
     <HostList>
-      <!-- Premiere Pro CC 2019 (13.0) and newer -->
-      <Host Name="PPRO" Version="[13.0,99.9]" />
-      <!-- After Effects CC 2019 (16.0) and newer -->
-      <Host Name="AEFT" Version="[16.0,99.9]" />
+      <!-- Premiere Pro 22.0 and newer (no explicit maximum host version) -->
+      <Host Name="PPRO" Version="22.0" />
+      <!-- After Effects 22.0 and newer (no explicit maximum host version) -->
+      <Host Name="AEFT" Version="22.0" />
     </HostList>
     <LocaleList>
       <Locale Code="All" />

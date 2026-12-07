@@ -3,7 +3,7 @@
   "website": "https://sfxcomposer.in/",
   "algorithm": "SHA-256",
   "signatureAlgorithm": "ECDSA-P256-SHA256",
-  "generatedAt": "2026-12-07T02:40:22.613Z",
+  "generatedAt": "2026-12-07T13:45:40.812Z",
   "provenance": {
     "product": "SFX Composer",
     "officialIdentity": "SFX Composer Pro",
@@ -11,9 +11,9 @@
     "domain": "https://sfxcomposer.in/",
     "copyright": "© 2026 SFX Composer. All rights reserved.",
     "version": "2.2.6",
-    "buildId": "sfx-pro-2.2.6-20261207-2e199cd",
-    "builtAt": "2026-12-07T02:40:22.613Z",
-    "gitCommit": "2e199cd",
+    "buildId": "sfx-pro-2.2.6-20261207-107e978",
+    "builtAt": "2026-12-07T13:45:40.812Z",
+    "gitCommit": "107e978",
     "channel": "official"
   },
   "expectedDistScripts": [
@@ -62,7 +62,7 @@
   ],
   "files": {
     "OWNERSHIP.json": "ae3f184c5fff940b4b415de84e8b4f07da5dc3a1f918dd4d505d82c75012d52f",
-    "CSXS/manifest.xml": "3d2bea2c1b6b678518d6cc9a827d569a67cf8447416d4e5ee4eaa3dd331a0585",
+    "CSXS/manifest.xml": "c16ebea0af07406cd18fb02ab959af4a768b55d60790df50f93be4f3772f837b",
     "dist/index.html": "2d5248c305f791bea46603737cb7da906941b290095dcd962888d579632aa759",
     "dist/product-identity.js": "f8fd81cff4d4c76b636d832619c50cc8e6a89b0bcd057dd50400ca64576dec9b",
     "dist/adobe-compat.js": "903b9ee04e428c7f63ecd89cbe08bc76dadaa115c2dd3d19e14da0c1195ae54a",
@@ -84,5 +84,5 @@
     "dist/host/sfxbox.jsx": "f86d3f6f2e93758a1ffeb3555acfa00f4f43735dc2e9b3426a036820718c46f1",
     "dist/assets/index-DZrtWpoP.js": "8f4bb2fd08202e2ee8cf9191935b4cfc261170689692f27493b0f5d4ac77226d"
   },
-  "signature": "MEQCIFnOGkLYp3/9lXXlKqc1Nje4hcp3jj6N9UMxSxc3IFq0AiBoisJ7bw3TBQDRT0EKZ7g2bqomt+2ziKfNv3h5pP9y+A=="
+  "signature": "MEQCIF46K0C2DG61vFfHOaWgOdOcWIAG8qVrFoYRsf57bHPOAiAtpoysJ5Zhb9i9MCyztFQFz6NCZara6j67Y6IxCcebBw=="
 }

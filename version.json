@@ -1,29 +1,29 @@
-{
-  "product": "SFX Composer",
-  "extension_id": "com.sfxcomposer.panel",
-  "latest_version": "2.2.6",
-  "minimum_version": "2.0.0",
-  "release_date": "2026-12-07",
-  "mandatory": false,
-  "release_notes_url": "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.6",
-  "changelog": [
-    "Production Release v2.2.6: Clean, verified, and signed Adobe CEP build for Premiere Pro (2019-2027+) and After Effects (2019-2027+).",
-    "Luminous Liquid Audio Wave: Sculpted 4-layer volumetric Canvas 2D audio visualization with Catmull-Rom cubic Bezier contours, official SFX Composer palette, live Frame 0 rendering, and real-time AnalyserNode reactivity.",
-    "Precision Volume Slider Fix: Fixed CSS zoom (Laptop Mode 82%) coordinate mismatch in both Live Timeline Volume and Preview Gain sliders for exact 1:1 cursor tracking.",
-    "AI Audio Enhance 2.0 & Complete 18-Language Localization: FFmpeg audio-only extraction (fixes 128 MB video limit), DeepFilterNet3 48 kHz speech enhancement, full 18-language Adobe Marketplace i18n, redesigned native Messages & Updates, and fresh-panel startup animation."
-  ],
-  "downloads": {
-    "windows": {
-      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.6.zxp",
-      "sha256": "ca694b974c87bb94eea0b63fe2387362fb20cfc84e2bd93fedfa994e01a61a38",
-      "size_bytes": 2947208,
-      "package_type": "zxp"
-    },
-    "macos": {
-      "url": "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.6.zxp",
-      "sha256": "ca694b974c87bb94eea0b63fe2387362fb20cfc84e2bd93fedfa994e01a61a38",
-      "size_bytes": 2947208,
-      "package_type": "zxp"
-    }
-  }
+﻿{
+    "product":  "SFX Composer",
+    "extension_id":  "com.sfxcomposer.panel",
+    "latest_version":  "2.2.6",
+    "minimum_version":  "2.0.0",
+    "release_date":  "2026-12-07",
+    "mandatory":  false,
+    "release_notes_url":  "https://github.com/visualsadusk-source/Sfx-composer-updt/releases/tag/v2.2.6",
+    "changelog":  [
+                      "Production Release v2.2.6: Clean, verified, and signed Adobe CEP build for Premiere Pro (2019-2027+) and After Effects (2019-2027+).",
+                      "Luminous Liquid Audio Wave: Sculpted 4-layer volumetric Canvas 2D audio visualization with Catmull-Rom cubic Bezier contours, official SFX Composer palette, live Frame 0 rendering, and real-time AnalyserNode reactivity.",
+                      "Precision Volume Slider Fix: Fixed CSS zoom (Laptop Mode 82%) coordinate mismatch in both Live Timeline Volume and Preview Gain sliders for exact 1:1 cursor tracking.",
+                      "AI Audio Enhance 2.0 \u0026 Complete 18-Language Localization: FFmpeg audio-only extraction (fixes 128 MB video limit), DeepFilterNet3 48 kHz speech enhancement, full 18-language Adobe Marketplace i18n, redesigned native Messages \u0026 Updates, and fresh-panel startup animation."
+                  ],
+    "downloads":  {
+                      "windows":  {
+                                      "url":  "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.6.zxp",
+                                      "sha256":  "e81558773f935e009875debba75c291c2b4004c88f920ad1faca001faf5ffd35",
+                                      "size_bytes":  2947212,
+                                      "package_type":  "zxp"
+                                  },
+                      "macos":  {
+                                    "url":  "https://raw.githubusercontent.com/visualsadusk-source/Sfx-composer-updt/main/releases/SFX.Composer.v2.2.6.zxp",
+                                    "sha256":  "e81558773f935e009875debba75c291c2b4004c88f920ad1faca001faf5ffd35",
+                                    "size_bytes":  2947212,
+                                    "package_type":  "zxp"
+                                }
+                  }
 }
