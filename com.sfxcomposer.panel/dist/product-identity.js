@@ -16,7 +16,7 @@
     domain: 'https://sfxcomposer.in/',
     extensionId: 'com.sfxcomposer.panel',
     copyright: '© 2026 SFX Composer. All rights reserved.',
-    version: '2.2.5'
+    version: '2.2.6'
   };
 
   function getNodeMods() {

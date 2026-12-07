@@ -2,7 +2,7 @@
  * SFX Box host runtime — generated file, do not edit.
  *
  * Built from src/host/ by scripts/build-host.mjs.
- * Version 2.2.5
+ * Version 2.2.6
  * Sources: 00-prelude.jsx, 10-json.jsx, 20-premiere.jsx, 30-aftereffects.jsx, 40-dispatch.jsx
  */
 

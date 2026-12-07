@@ -517,13 +517,46 @@
     return 0;
   }
 
+  function getEffectiveCssZoom(el) {
+    var z = 1;
+    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return 1;
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      try {
+        var cs = window.getComputedStyle(cur);
+        var cz = cs && cs.zoom ? parseFloat(cs.zoom) : 1;
+        if (isFinite(cz) && cz > 0 && cz !== 1) z *= cz;
+      } catch (e) {}
+      cur = cur.parentElement;
+    }
+    return z;
+  }
+
+  function normalizeClientXForRect(clientX, el, rect) {
+    var zoom = getEffectiveCssZoom(el);
+    if (zoom === 1) return clientX;
+    var layoutW = el && typeof el.offsetWidth === 'number' ? el.offsetWidth : 0;
+    if (layoutW > 0) {
+      // Legacy Chromium / Adobe CEP CEF (<128): getBoundingClientRect() is unzoomed
+      // while Pointer/MouseEvent clientX is in viewport (zoomed) pixels.
+      // Modern Chromium (>=128): getBoundingClientRect() is already multiplied by zoom.
+      var diffUnzoomed = Math.abs(rect.width - layoutW);
+      var diffZoomed = Math.abs(rect.width - layoutW * zoom);
+      if (diffUnzoomed < diffZoomed) {
+        return clientX / zoom;
+      }
+    }
+    return clientX;
+  }
+
   function clientXToFraction(clientX) {
     if (!dom.track || typeof dom.track.getBoundingClientRect !== 'function') {
       return dbToFraction(state.currentDb);
     }
     var rect = dom.track.getBoundingClientRect();
     if (!rect || rect.width <= 0) return dbToFraction(state.currentDb);
-    return clamp((clientX - rect.left) / rect.width, 0, 1);
+    var normX = normalizeClientXForRect(clientX, dom.track, rect);
+    return clamp((normX - rect.left) / rect.width, 0, 1);
   }
 
   function applyDragAtClientX(clientX) {
@@ -721,6 +754,7 @@
           window.addEventListener('pointermove', onMove, { passive: false });
           window.addEventListener('pointerup', onEnd);
           window.addEventListener('pointercancel', onEnd);
+          dom.sliderWrap.addEventListener('lostpointercapture', onEnd);
         } else {
           window.addEventListener('mousemove', onMove, { passive: false });
           window.addEventListener('mouseup', onEnd);
@@ -735,6 +769,7 @@
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onEnd);
             window.removeEventListener('pointercancel', onEnd);
+            dom.sliderWrap.removeEventListener('lostpointercapture', onEnd);
           } else {
             window.removeEventListener('mousemove', onMove);
             window.removeEventListener('mouseup', onEnd);

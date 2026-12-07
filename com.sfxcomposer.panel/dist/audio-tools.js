@@ -622,7 +622,28 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     ].join('|');
   }
 
+  function stopPlayheadTick() {
+    if (aie2.playheadRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(aie2.playheadRaf);
+    }
+    aie2.playheadRaf = null;
+  }
+
+  function syncFluidPlayhead() {
+    if (!aie2.playing || !aie2.fluidWave) { stopPlayheadTick(); return; }
+    var buf = aie2.abMode === 'B' && aie2.enhancedBuffer ? aie2.enhancedBuffer : aie2.originalBuffer;
+    var ctx = typeof at.getSharedAudioContext === 'function' ? at.getSharedAudioContext() : null;
+    if (buf && buf.duration > 0 && ctx) {
+      var cur = aie2.playOffset + Math.max(0, ctx.currentTime - aie2.playStartedAt);
+      aie2.fluidWave.update({ progress: Math.min(1, cur / buf.duration), playing: true });
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      aie2.playheadRaf = requestAnimationFrame(syncFluidPlayhead);
+    }
+  }
+
   function stopPlayback(resetOffset) {
+    stopPlayheadTick();
     if (aie2.activeSource) {
       try { aie2.activeSource.onended = null; } catch (e0) {}
       try { aie2.activeSource.stop(); } catch (e1) {}
@@ -637,6 +658,11 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       aie2.playing = false;
     }
     if (resetOffset) aie2.playOffset = 0;
+    if (aie2.fluidWave) {
+      var buf = aie2.abMode === 'B' && aie2.enhancedBuffer ? aie2.enhancedBuffer : aie2.originalBuffer;
+      var prog = (buf && buf.duration > 0 && !resetOffset) ? Math.min(1, aie2.playOffset / buf.duration) : 0;
+      aie2.fluidWave.update({ playing: false, progress: prog });
+    }
   }
 
   function startPlayback(mode) {
@@ -653,12 +679,29 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     if (offset >= buf.duration) offset = 0;
     var src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(ctx.destination);
+    // Tap lightweight AnalyserNode for real-time audio reactivity without affecting audio output
+    if (typeof ctx.createAnalyser === 'function') {
+      try {
+        if (!aie2.analyser || aie2.analyser.context !== ctx) {
+          aie2.analyser = ctx.createAnalyser();
+          aie2.analyser.fftSize = 256;
+          aie2.analyser.smoothingTimeConstant = 0.82;
+          aie2.analyser.connect(ctx.destination);
+        }
+        src.connect(aie2.analyser);
+      } catch (eAn) {
+        src.connect(ctx.destination);
+      }
+    } else {
+      src.connect(ctx.destination);
+    }
     src.onended = function () {
       if (aie2.activeSource === src) {
+        stopPlayheadTick();
         aie2.activeSource = null;
         aie2.playing = false;
         aie2.playOffset = 0;
+        if (aie2.fluidWave) aie2.fluidWave.update({ playing: false, progress: 0 });
         renderAie2();
       }
     };
@@ -668,6 +711,7 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     aie2.playing = true;
     src.start(0, offset);
     renderAie2();
+    syncFluidPlayhead();
     return true;
   }
 
@@ -753,7 +797,17 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     var path = clip && (clip.sourceMediaPath || clip.filePath);
     if (!path) return Promise.resolve(null);
     var expectedKey = makeClipKey(clip);
-    return decodeFileToBuffer(path).then(function (buf) {
+    var svc = getEnhanceService();
+    var needsAudioExtract = svc && typeof svc.isVideoFile === 'function' && svc.isVideoFile(path) && typeof svc.extractAudioOnly === 'function';
+    var decodePromise = needsAudioExtract
+      ? svc.extractAudioOnly(path, {
+          startSec: clip.sourceIn != null ? Number(clip.sourceIn) : null,
+          endSec: clip.sourceOut != null && Number(clip.sourceOut) > Number(clip.sourceIn || 0) ? Number(clip.sourceOut) : null
+        }).then(function (ext) {
+          return ext && ext.audioPath ? decodeFileToBuffer(ext.audioPath) : null;
+        }).catch(function () { return null; })
+      : decodeFileToBuffer(path);
+    return decodePromise.then(function (buf) {
       if (aie2.clipKey !== expectedKey) return null;
       if (buf) {
         aie2.originalBuffer = buf;
@@ -766,43 +820,54 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
 
   function drawWaveform(canvas) {
     if (!canvas || typeof canvas.getContext !== 'function') return;
+    var showEnhanced = aie2.abMode === 'B' && aie2.enhancedPeaks;
+    var peaks = showEnhanced ? aie2.enhancedPeaks : aie2.originalPeaks;
+    var buf = showEnhanced && aie2.enhancedBuffer ? aie2.enhancedBuffer : aie2.originalBuffer;
+    var progress = (buf && buf.duration > 0) ? Math.min(1, (aie2.playOffset || 0) / buf.duration) : 0;
+
+    var fwApi = typeof window !== 'undefined' ? window.__sfxFluidWaveform : null;
+    if (fwApi && typeof fwApi.create === 'function') {
+      if (aie2.fluidWave && aie2.fluidWaveCanvas !== canvas) {
+        try { aie2.fluidWave.destroy(); } catch (eD) {}
+        aie2.fluidWave = null;
+      }
+      if (!aie2.fluidWave) {
+        aie2.fluidWaveCanvas = canvas;
+        aie2.fluidWave = fwApi.create(canvas, {
+          onSeek: function (ratio) {
+            var activeBuf = aie2.abMode === 'B' && aie2.enhancedBuffer ? aie2.enhancedBuffer : aie2.originalBuffer;
+            if (!activeBuf || !activeBuf.duration) return;
+            var wasPlaying = aie2.playing;
+            aie2.playOffset = ratio * activeBuf.duration;
+            if (wasPlaying) startPlayback(aie2.abMode);
+            else if (aie2.fluidWave) aie2.fluidWave.update({ progress: ratio });
+          }
+        });
+      }
+      if (aie2.fluidWave) {
+        aie2.fluidWave.update({
+          peaks: peaks || null,
+          loading: !!(aie2.detectedClip && !peaks && aie2.isEnhancing),
+          playing: !!aie2.playing,
+          enhancedMode: !!showEnhanced,
+          progress: progress,
+          duration: buf ? buf.duration : 0,
+          analyser: aie2.analyser || null
+        });
+        if (typeof aie2.fluidWave.renderOnce === 'function') {
+          aie2.fluidWave.renderOnce(typeof performance !== 'undefined' ? performance.now() : Date.now());
+        }
+        return;
+      }
+    }
+
+    // Deep navy studio surface (never render legacy static oscilloscope bars)
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
     var w = canvas.width || 600;
-    var h = canvas.height || 92;
-    ctx.clearRect(0, 0, w, h);
-
-    var showEnhanced = aie2.abMode === 'B' && aie2.enhancedPeaks;
-    var peaks = showEnhanced ? aie2.enhancedPeaks : aie2.originalPeaks;
-
-    // Subtle center baseline
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, h / 2);
-    ctx.lineTo(w, h / 2);
-    ctx.stroke();
-
-    if (!peaks || !peaks.length) {
-      // Deterministic lightweight placeholder wave when audio file is not locally decoded
-      var bars = 72;
-      var bw = w / bars;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      for (var i = 0; i < bars; i++) {
-        var amp = (0.18 + 0.32 * Math.abs(Math.sin(i * 0.45))) * (h * 0.65);
-        ctx.fillRect(i * bw + 1, (h - amp) / 2, Math.max(1.5, bw - 2), amp);
-      }
-      return;
-    }
-
-    var count = peaks.length;
-    var barW = w / count;
-    ctx.fillStyle = showEnhanced ? '#34d399' : '#38bdf8';
-    for (var k = 0; k < count; k++) {
-      var val = Math.max(0.04, Math.min(1, peaks[k] || 0));
-      var barH = Math.max(3, val * (h - 14));
-      ctx.fillRect(k * barW + 0.5, (h - barH) / 2, Math.max(1.5, barW - 1.5), barH);
-    }
+    var h = canvas.height || 108;
+    ctx.fillStyle = '#050A18';
+    ctx.fillRect(0, 0, w, h);
   }
 
   function ensureMountContainer() {
@@ -1006,9 +1071,10 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       html += '    </select>';
       html += '  </div>';
       html += '  <div class="sfx-aie2__controls-grid">';
+      html += renderSlider('intensity', 'Enhance Speech', Math.round((aie2.params.intensity != null ? aie2.params.intensity : 0.9) * 100), '%', 0, 100, 1);
       html += renderSlider('noiseReduction', 'Noise Reduction', Math.round(aie2.params.noiseReduction * 100), '%', 0, 100, 1);
+      html += renderSlider('deReverb', 'Echo Reduction', Math.round(aie2.params.deReverb * 100), '%', 0, 100, 1);
       html += renderSlider('voiceClarity', 'Voice Clarity', Math.round(aie2.params.voiceClarity * 100), '%', 0, 100, 1);
-      html += renderSlider('deReverb', 'De-Reverb', Math.round(aie2.params.deReverb * 100), '%', 0, 100, 1);
       html += renderSlider('targetLufs', 'Target Loudness', aie2.params.targetLufs, ' LUFS', -24, -10, 1);
       html += '  </div>';
       html += '</div>';
@@ -1362,9 +1428,14 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
         });
       }
       aie2.abMode = 'B';
+      var engineLabel = (res && res.engine) ? res.engine : 'AI Speech Enhance';
+      var m = res && res.metrics ? res.metrics : null;
+      var metricNote = m && typeof m.noiseReductionDb === 'number'
+        ? (' (' + engineLabel + ' · Noise floor ' + m.beforeNoiseFloorDb + ' -> ' + m.afterNoiseFloorDb + ' dB, ' + m.afterLufs + ' LUFS)')
+        : (' (' + engineLabel + ')');
       aie2.status = aie2.provider === 'ollama' && aie2.ollama.summary
-        ? ('Enhanced via Ollama (' + aie2.ollama.selectedModel + ') + DSP: ' + aie2.ollama.summary)
-        : 'Audio enhanced successfully. Preview Original vs Enhanced or apply to timeline.';
+        ? ('Enhanced via Ollama (' + aie2.ollama.selectedModel + ') + ' + engineLabel + ': ' + aie2.ollama.summary)
+        : ('Audio enhanced successfully' + metricNote + '. Preview Original vs Enhanced or apply to timeline.');
       renderAie2();
       return res;
     }).catch(function (err) {
@@ -1534,9 +1605,20 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
   var prevOpenAiEnhance = at.openAiEnhance;
   var prevSetOpen = at.setOpen;
 
+  function ensureLiveWaveMounted(isEnhancedMode) {
+    var fwApi = typeof window !== 'undefined' ? window.__sfxFluidWaveform : null;
+    if (fwApi && typeof fwApi.attachToMainAudioTools === 'function') {
+      fwApi.attachToMainAudioTools();
+      if (typeof fwApi.syncMainWave === 'function') {
+        fwApi.syncMainWave({ enhancedMode: !!isEnhancedMode });
+      }
+    }
+  }
+
   at.setMode = function (mode) {
     var res = typeof prevSetMode === 'function' ? prevSetMode.apply(at, arguments) : undefined;
     if (mode === 'enhance') {
+      ensureLiveWaveMounted(true);
       renderAie2();
       detectTimelineAudio();
       startSelectionPolling();
@@ -1544,12 +1626,14 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
       stopPlayback(false);
       stopSelectionPolling();
       renderAie2();
+      ensureLiveWaveMounted(false);
     }
     return res;
   };
 
   at.openAiEnhance = function () {
     var res = typeof prevOpenAiEnhance === 'function' ? prevOpenAiEnhance.apply(at, arguments) : undefined;
+    ensureLiveWaveMounted(true);
     renderAie2();
     detectTimelineAudio();
     startSelectionPolling();
@@ -1560,7 +1644,9 @@ function _0x8e24(){var _0x19d025=['Ac1MAwvSzc1Syq','qxznvKm','rgLHBg9NDwuG4Ocu',
     var res = typeof prevSetOpen === 'function' ? prevSetOpen.apply(at, arguments) : undefined;
     if (open) {
       var st = typeof at.getState === 'function' ? at.getState() : null;
-      if (st && st.activeMode === 'enhance') {
+      var isEnh = !!(st && st.activeMode === 'enhance');
+      ensureLiveWaveMounted(isEnh);
+      if (isEnh) {
         renderAie2();
         detectTimelineAudio();
         startSelectionPolling();

@@ -113,20 +113,87 @@
     });
   }
 
+  function buildLanguageSectionHtml() {
+    var i18n = global.__sfxI18n;
+    var locales = i18n && typeof i18n.getSupportedLocales === 'function'
+      ? i18n.getSupportedLocales()
+      : [{ code: 'en', nativeName: 'English', englishName: 'English' }];
+    var current = i18n && typeof i18n.getLocale === 'function' ? i18n.getLocale() : 'en';
+    var titleTxt = i18n ? i18n.t('settings.language') : 'Language';
+    var descTxt = i18n ? i18n.t('settings.languageDesc') : 'Choose your preferred interface language. Changes apply immediately.';
+    var activeObj = locales.find(function (l) { return l.code === current; }) || locales[0];
+    var optsHtml = locales.map(function (loc) {
+      var sel = loc.code === current ? ' selected' : '';
+      return '<option value="' + loc.code + '"' + sel + ' data-no-i18n="1">' + loc.nativeName + '</option>';
+    }).join('');
+    return (
+      '<div class="sfx-ws-sec-title" data-i18n="settings.language">' + titleTxt + '</div>' +
+      '<div class="sfx-lang-sec">' +
+      '  <div class="sfx-lang-row">' +
+      '    <select class="sfx-lang-select" data-sfx-lang-select="1" aria-label="' + titleTxt + '">' + optsHtml + '</select>' +
+      '    <span class="sfx-lang-badge" data-sfx-lang-badge="1" data-no-i18n="1">' + (activeObj ? activeObj.nativeName : 'English') + '</span>' +
+      '  </div>' +
+      '  <p class="sfx-lang-desc" data-i18n="settings.languageDesc">' + descTxt + '</p>' +
+      '</div>'
+    );
+  }
+
+  function syncLanguageSelectors() {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    var i18n = global.__sfxI18n;
+    if (!i18n) return;
+    var cur = i18n.getLocale();
+    var locales = i18n.getSupportedLocales();
+    var activeObj = locales.find(function (l) { return l.code === cur; }) || locales[0];
+    document.querySelectorAll('[data-sfx-lang-select]').forEach(function (sel) {
+      if (sel.value !== cur) sel.value = cur;
+    });
+    document.querySelectorAll('[data-sfx-lang-badge]').forEach(function (badge) {
+      badge.textContent = activeObj ? activeObj.nativeName : 'English';
+    });
+  }
+
+  function wireLanguageSelector(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('[data-sfx-lang-select]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        if (global.__sfxI18n && typeof global.__sfxI18n.setLocale === 'function') {
+          global.__sfxI18n.setLocale(sel.value);
+          syncLanguageSelectors();
+        }
+      });
+    });
+  }
+
   function mountSettingsDisplayMode() {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
     var settingsBody = document.querySelector('.sfx-settings__body');
-    if (!settingsBody || document.getElementById('sfx-settings-display-mode')) return;
-    var sec = document.createElement('div');
-    sec.id = 'sfx-settings-display-mode';
-    sec.className = 'sfx-ws-sec';
-    sec.innerHTML = buildDisplayModeSectionHtml();
-    if (settingsBody.firstChild) {
-      settingsBody.insertBefore(sec, settingsBody.firstChild);
-    } else {
-      settingsBody.appendChild(sec);
+    if (!settingsBody) return;
+    if (!document.getElementById('sfx-settings-display-mode')) {
+      var sec = document.createElement('div');
+      sec.id = 'sfx-settings-display-mode';
+      sec.className = 'sfx-ws-sec';
+      sec.innerHTML = buildDisplayModeSectionHtml();
+      if (settingsBody.firstChild) {
+        settingsBody.insertBefore(sec, settingsBody.firstChild);
+      } else {
+        settingsBody.appendChild(sec);
+      }
+      wireDisplayModeButtons(sec);
     }
-    wireDisplayModeButtons(sec);
+    if (!document.getElementById('sfx-settings-language')) {
+      var langSec = document.createElement('div');
+      langSec.id = 'sfx-settings-language';
+      langSec.className = 'sfx-ws-sec';
+      langSec.innerHTML = buildLanguageSectionHtml();
+      var disp = document.getElementById('sfx-settings-display-mode');
+      if (disp && disp.nextSibling) {
+        settingsBody.insertBefore(langSec, disp.nextSibling);
+      } else {
+        settingsBody.appendChild(langSec);
+      }
+      wireLanguageSelector(langSec);
+    }
   }
 
   function commitSaveNow() {
@@ -408,6 +475,9 @@
       '<div class="sfx-ws-sec">' +
       buildDisplayModeSectionHtml() +
       '</div>' +
+      '<div class="sfx-ws-sec" id="sfx-ws-language-sec">' +
+      buildLanguageSectionHtml() +
+      '</div>' +
       '<div class="sfx-ws-sec">' +
       '  <div class="sfx-ws-sec-title">Navigation</div>' +
       '  <label class="sfx-ws-check"><input type="checkbox" id="sfx-ws-compact-nav" ' + (settings.compactNav ? 'checked' : '') + ' /> Compact icon-based navigation with active module label</label>' +
@@ -423,6 +493,11 @@
       }).join('') +
       '  </div>' +
       '</div>';
+
+    wireLanguageSelector(body);
+    if (global.__sfxI18n && typeof global.__sfxI18n.translateTree === 'function') {
+      global.__sfxI18n.translateTree(body);
+    }
 
     body.querySelectorAll('[data-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -877,6 +952,16 @@
     } else if (typeof document.addEventListener === 'function') {
       document.addEventListener('DOMContentLoaded', attachDmObs);
     }
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('sfx-locale-changed', function () {
+      syncLanguageSelectors();
+      var wsModal = typeof document !== 'undefined' ? document.getElementById('sfx-ws-modal') : null;
+      if (wsModal && wsModal.classList && wsModal.classList.contains('is-open')) {
+        renderWorkspaceSettingsBody();
+      }
+    });
   }
 
   global.__sfxWorkspaceSettings = {

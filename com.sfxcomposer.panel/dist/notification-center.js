@@ -662,21 +662,20 @@
       '<div class="sfx-nc-panel" id="sfx-nc-panel">' +
       '  <div class="sfx-nc-header">' +
       '    <div class="sfx-nc-header-left">' +
-      '      <div class="sfx-nc-brand-dot" aria-hidden="true">' +
-      '        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
-      '      </div>' +
+      '      <span class="sfx-nc-brand-dot" aria-hidden="true">' +
+      '        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+      '      </span>' +
       '      <div class="sfx-nc-title-wrap">' +
       '        <h3 class="sfx-nc-title">Messages &amp; Updates</h3>' +
-      '        <div class="sfx-nc-subtitle">SFX Composer Pro &middot; Announcements &amp; Plugin Updates</div>' +
       '      </div>' +
       '    </div>' +
-      '    <button type="button" class="sfx-nc-close" id="sfx-nc-close" aria-label="Close" title="Close for this session">' +
+      '    <button type="button" class="sfx-nc-close" id="sfx-nc-close" aria-label="Close" title="Close">' +
       '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
       '    </button>' +
       '  </div>' +
       '  <div class="sfx-nc-body" id="sfx-nc-body"></div>' +
       '  <div class="sfx-nc-footer">' +
-      '    <span class="sfx-nc-status" id="sfx-nc-status">SFX Composer Pro v' + escapeHtml(getInstalledVersion()) + '</span>' +
+      '    <span class="sfx-nc-status" id="sfx-nc-status">SFX Composer v' + escapeHtml(getInstalledVersion()) + '</span>' +
       '    <span>sfxcomposer.in</span>' +
       '  </div>' +
       '</div>';
@@ -829,8 +828,8 @@
     meta.className = 'sfx-nc-card-meta';
     meta.innerHTML =
       '<div class="sfx-nc-pill-group">' +
+      (unread ? '<span class="sfx-nc-unread-dot" title="Unread" aria-label="Unread"></span>' : '') +
       '  <span class="sfx-nc-cat is-' + escapeHtml(item.category) + '">' + escapeHtml(getCategoryLabel(item.category)) + '</span>' +
-      (unread ? '<span class="sfx-nc-unread-pill">Unread</span>' : '') +
       '</div>' +
       '<span class="sfx-nc-date">' + escapeHtml(formatDate(item.publishedAt)) + '</span>';
     card.appendChild(meta);
@@ -902,6 +901,9 @@
     body.appendChild(renderUpdateSection());
 
     // 2. Render Admin Messages & Announcements section
+    var msgSection = document.createElement('section');
+    msgSection.className = 'sfx-nc-msg-section';
+
     var msgHead = document.createElement('div');
     msgHead.className = 'sfx-nc-msg-header';
 
@@ -912,11 +914,13 @@
 
     var titleSpan = document.createElement('span');
     titleSpan.className = 'sfx-nc-sec-title';
-    titleSpan.textContent = unreadMsgCount > 0 ? ('Messages (' + unreadMsgCount + ' Unread)') : 'Messages & Announcements';
+    titleSpan.textContent = unreadMsgCount > 0 ? ('Messages & Announcements (' + unreadMsgCount + ')') : 'Messages & Announcements';
     msgHead.appendChild(titleSpan);
+    msgSection.appendChild(msgHead);
 
     var tabs = document.createElement('div');
     tabs.className = 'sfx-nc-tabs';
+    tabs.setAttribute('role', 'tablist');
     var filters = [
       { id: 'all', label: 'All' },
       { id: 'unread', label: 'Unread' },
@@ -927,6 +931,8 @@
       (function (flt) {
         var b = document.createElement('button');
         b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', state.activeFilter === flt.id ? 'true' : 'false');
         b.className = 'sfx-nc-tab' + (state.activeFilter === flt.id ? ' is-active' : '');
         b.textContent = flt.label;
         b.addEventListener('click', function () {
@@ -936,8 +942,7 @@
         tabs.appendChild(b);
       })(filters[f]);
     }
-    msgHead.appendChild(tabs);
-    body.appendChild(msgHead);
+    msgSection.appendChild(tabs);
 
     var listWrap = document.createElement('div');
     listWrap.className = 'sfx-nc-messages-list';
@@ -948,14 +953,15 @@
       empty.className = 'sfx-nc-empty';
       empty.innerHTML =
         '<div class="sfx-nc-empty-title">No ' + (state.activeFilter === 'unread' ? 'unread ' : '') + 'messages</div>' +
-        '<div class="sfx-nc-empty-sub">New product announcements and notices will appear here automatically.</div>';
+        '<div class="sfx-nc-empty-sub">Announcements and notices will appear here.</div>';
       listWrap.appendChild(empty);
     } else {
       for (var i = 0; i < items.length; i++) {
         listWrap.appendChild(renderMessageCard(items[i]));
       }
     }
-    body.appendChild(listWrap);
+    msgSection.appendChild(listWrap);
+    body.appendChild(msgSection);
   }
 
   function openModal() {

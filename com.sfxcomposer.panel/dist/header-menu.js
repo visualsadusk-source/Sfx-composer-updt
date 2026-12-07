@@ -76,9 +76,12 @@
       b.title = tool.title;
       b.setAttribute('aria-pressed', 'false');
       b.setAttribute('data-tool', tool.id);
-      b.innerHTML = tool.icon + '<span class="sfx-hm__label"></span>';
-      b.lastChild.textContent = tool.label;
-      b.title = tool.label + ' — ' + tool.title;
+      var i18n = typeof window !== 'undefined' ? window.__sfxI18n : null;
+      var locLabel = i18n ? i18n.t('nav.' + tool.id) : tool.label;
+      var locTooltip = i18n ? i18n.t('nav.tooltip.' + tool.id) : tool.title;
+      b.innerHTML = tool.icon + '<span class="sfx-hm__label" data-i18n="nav.' + tool.id + '"></span>';
+      b.lastChild.textContent = locLabel !== ('nav.' + tool.id) ? locLabel : tool.label;
+      b.title = (locLabel !== ('nav.' + tool.id) ? locLabel : tool.label) + ' — ' + (locTooltip !== ('nav.tooltip.' + tool.id) ? locTooltip : tool.title);
       b.addEventListener('click', function (event) {
         event.stopPropagation();
         activate(tool.id);
@@ -132,7 +135,7 @@
     bgm: ['./bgm-flow.js'],
     analytics: ['./analytics.js'],
     scene: ['./timeline-control.js', './scene-designer.js'],
-    audio: ['./audio-context-manager.js', './ai-enhance-service.js', './essential-sound.js', './audio-tools.js']
+    audio: ['./audio-context-manager.js', './ai-enhance-service.js', './essential-sound.js', './fluid-waveform.js', './audio-tools.js']
   };
 
   var loadedScripts = Object.create(null);

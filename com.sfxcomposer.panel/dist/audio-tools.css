@@ -561,37 +561,69 @@ html.sfx-has-header-menu #sfx-audio-tools.sfx-au {
 .sfx-au__mode-tabs {
   display: inline-flex;
   align-items: center;
-  background: var(--sfx-surface);
-  border: 1px solid var(--sfx-border);
-  border-radius: 6px;
+  background: var(--sfx-surface-raised, #121214);
+  border: 1px solid var(--sfx-border, #232326);
+  border-radius: var(--sfx-radius, 7px);
   padding: 2px;
   gap: 2px;
   margin-left: 8px;
 }
 
-.sfx-au__mode-btn {
+.sfx-au__mode-tab,
+.sfx-au__mode-btn,
+#sfx-audio-tools .sfx-au__mode-tabs > button {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 4px;
-  border: none;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 5px;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--sfx-text-muted);
-  font: 600 11px/1 inherit;
+  background-color: transparent;
+  color: var(--sfx-text-muted, #9c9ca4);
+  font-family: var(--sfx-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
+  outline: none;
+  box-shadow: none;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.sfx-au__mode-btn:hover {
-  color: var(--sfx-text);
-  background: var(--sfx-subtle-bg);
+.sfx-au__mode-tab:hover:not(.is-active):not(:disabled),
+.sfx-au__mode-btn:hover:not(.is-active):not(:disabled),
+#sfx-audio-tools .sfx-au__mode-tabs > button:hover:not(.is-active):not(:disabled) {
+  color: var(--sfx-text, #f5f5f7);
+  background-color: var(--sfx-surface-hover, #1a1a1d);
+  border-color: var(--sfx-border, #232326);
 }
 
-.sfx-au__mode-btn.is-active {
-  background: var(--sfx-accent);
-  color: var(--sfx-text-on-accent);
+.sfx-au__mode-tab:focus-visible,
+.sfx-au__mode-btn:focus-visible,
+#sfx-audio-tools .sfx-au__mode-tabs > button:focus-visible {
+  border-color: var(--sfx-accent, #0a84ff);
+}
+
+.sfx-au__mode-tab:disabled,
+.sfx-au__mode-btn:disabled,
+#sfx-audio-tools .sfx-au__mode-tabs > button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sfx-au__mode-tab.is-active,
+.sfx-au__mode-btn.is-active,
+#sfx-audio-tools .sfx-au__mode-tabs > button.is-active {
+  background: var(--sfx-accent, #0a84ff);
+  background-color: var(--sfx-accent, #0a84ff);
+  border-color: var(--sfx-accent, #0a84ff);
+  color: var(--sfx-text-on-accent, #ffffff);
 }
 
 .sfx-au__mode-btn--enhance svg {
@@ -1667,34 +1699,56 @@ html.sfx-has-header-menu #sfx-audio-tools.sfx-au {
 }
 
 .sfx-aie2__provider-tabs {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: var(--sfx-surface);
-  border: 1px solid var(--sfx-border);
-  border-radius: 7px;
+  background: var(--sfx-surface, #000000);
+  border: 1px solid var(--sfx-border, #232326);
+  border-radius: var(--sfx-radius, 7px);
   padding: 2px;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sfx-aie2__provider-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 26px;
+  min-width: 126px;
   padding: 0 11px;
   border-radius: 5px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--sfx-text-muted);
-  font-size: 11px;
+  color: var(--sfx-text-muted, #9c9ca4);
+  font-family: var(--sfx-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
+  font-size: 11.5px;
   font-weight: 600;
-  transition: background 0.14s ease, color 0.14s ease;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.sfx-aie2__provider-btn:hover {
-  color: var(--sfx-text);
-  background: rgba(255, 255, 255, 0.05);
+.sfx-aie2__provider-btn:hover:not(.is-active):not(:disabled) {
+  color: var(--sfx-text, #f5f5f7);
+  background: var(--sfx-surface-hover, #1a1a1d);
+}
+
+.sfx-aie2__provider-btn:focus-visible {
+  border-color: var(--sfx-accent, #0a84ff);
+}
+
+.sfx-aie2__provider-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .sfx-aie2__provider-btn.is-active {
-  background: var(--sfx-accent);
+  background: var(--sfx-accent, #0a84ff);
+  border-color: var(--sfx-accent, #0a84ff);
   color: var(--sfx-text-on-accent, #ffffff);
 }
 
@@ -1755,4 +1809,47 @@ html.sfx-has-header-menu #sfx-audio-tools.sfx-au {
   border-radius: 4px;
   color: #38bdf8;
   font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+
+/* Luminous Liquid Audio Wave Container — live from first frame, legacy oscilloscope permanently suppressed */
+.sfx-aie2__wave-wrap,
+.sfx-au__wave-wrap,
+.sfx-au__wave-wrap.has-fluid-wave {
+  position: relative;
+  width: 100%;
+  min-height: 108px;
+  border-radius: var(--sfx-radius, 7px);
+  overflow: hidden;
+  background: #050A18 !important;
+  border: 1px solid var(--sfx-border, #232326);
+  cursor: pointer;
+}
+
+.sfx-aie2__wave-wrap {
+  height: 108px;
+}
+
+/* Permanently suppress legacy static oscilloscope canvas so it can NEVER flash on open */
+.sfx-au__wave-wrap > canvas.sfx-au__wave,
+.sfx-au__wave-wrap.has-fluid-wave > canvas.sfx-au__wave {
+  opacity: 0 !important;
+  position: relative;
+  z-index: 2;
+}
+
+.sfx-fluid-wave-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sfx-aie2__wave-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

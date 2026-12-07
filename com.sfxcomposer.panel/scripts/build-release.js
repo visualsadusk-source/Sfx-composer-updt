@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { signRelease } = require('./sign-release');
+const { validateLocales } = require('./check-i18n');
 
 const EXT_ROOT = path.resolve(__dirname, '..');
 
@@ -120,6 +121,9 @@ function buildRelease(options = {}) {
   const extRoot = options.extensionRoot || EXT_ROOT;
   const outRoot = options.outputDir || path.join(extRoot, 'release-build');
   const stagingDir = path.join(outRoot, 'com.sfxcomposer.panel');
+
+  // Fail build immediately if any of the 18 locales has missing keys or broken placeholders
+  validateLocales({ extensionRoot: extRoot });
 
   if (!options.skipSign) {
     signRelease({ extensionRoot: extRoot, privateKeyPath: options.privateKeyPath });

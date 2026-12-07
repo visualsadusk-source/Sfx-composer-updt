@@ -211,10 +211,105 @@
     }
   }
 
+  function getEffectiveCssZoom(el) {
+    var z = 1;
+    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return 1;
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      try {
+        var cs = window.getComputedStyle(cur);
+        var cz = cs && cs.zoom ? parseFloat(cs.zoom) : 1;
+        if (isFinite(cz) && cz > 0 && cz !== 1) z *= cz;
+      } catch (e) {}
+      cur = cur.parentElement;
+    }
+    return z;
+  }
+
+  function computeRangeValueAtClientX(inputEl, clientX) {
+    if (!inputEl || typeof inputEl.getBoundingClientRect !== 'function') return null;
+    var rect = inputEl.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return null;
+    var zoom = getEffectiveCssZoom(inputEl);
+    var normX = clientX;
+    if (zoom !== 1 && typeof inputEl.offsetWidth === 'number' && inputEl.offsetWidth > 0) {
+      if (Math.abs(rect.width - inputEl.offsetWidth) < Math.abs(rect.width - inputEl.offsetWidth * zoom)) {
+        normX = clientX / zoom;
+      }
+    }
+    var minVal = isFinite(Number(inputEl.min)) ? Number(inputEl.min) : MIN_GAIN_DB;
+    var maxVal = isFinite(Number(inputEl.max)) ? Number(inputEl.max) : MAX_GAIN_DB;
+    var stepVal = isFinite(Number(inputEl.step)) && Number(inputEl.step) > 0 ? Number(inputEl.step) : 0.1;
+    var frac = clamp((normX - rect.left) / rect.width, 0, 1);
+    var raw = minVal + frac * (maxVal - minVal);
+    var stepped = Math.round(raw / stepVal) * stepVal;
+    return clamp(round1(stepped), minVal, maxVal);
+  }
+
+  function bindPrecisionRangePointer(inputEl) {
+    if (!inputEl || inputEl.getAttribute('data-sfx-pg-ptr') === '1') return;
+    inputEl.setAttribute('data-sfx-pg-ptr', '1');
+    var activeCleanup = null;
+
+    var start = function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      var zoom = getEffectiveCssZoom(inputEl);
+      // Only intercept native range pointer when CSS zoom is active (prevents legacy CEF zoom offset bug)
+      if (zoom === 1) return;
+      if (e.cancelable) e.preventDefault();
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+
+      var pointerId = e.pointerId;
+      if (pointerId !== undefined && typeof inputEl.setPointerCapture === 'function') {
+        try { inputEl.setPointerCapture(pointerId); } catch (err) {}
+      }
+
+      var applyAt = function (cx) {
+        var next = computeRangeValueAtClientX(inputEl, cx);
+        if (next !== null) {
+          setGainDb(next, false);
+        }
+      };
+
+      applyAt(e.clientX);
+
+      var onMove = function (mv) {
+        if (pointerId !== undefined && mv.pointerId !== undefined && mv.pointerId !== pointerId) return;
+        if (mv.cancelable) mv.preventDefault();
+        applyAt(mv.clientX);
+      };
+      var onEnd = function (up) {
+        if (up && pointerId !== undefined && up.pointerId !== undefined && up.pointerId !== pointerId) return;
+        if (up && typeof up.clientX === 'number') applyAt(up.clientX);
+        if (pointerId !== undefined && typeof inputEl.releasePointerCapture === 'function') {
+          try { inputEl.releasePointerCapture(pointerId); } catch (err) {}
+        }
+        if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+      inputEl.addEventListener('lostpointercapture', onEnd);
+      window.addEventListener('blur', onEnd);
+
+      activeCleanup = function () {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        inputEl.removeEventListener('lostpointercapture', onEnd);
+        window.removeEventListener('blur', onEnd);
+      };
+    };
+
+    inputEl.addEventListener('pointerdown', start);
+  }
+
   function syncExistingSliders() {
     if (typeof document === 'undefined') return;
     var sliders = document.querySelectorAll('.sfx-gain input[type="range"]');
     for (var i = 0; i < sliders.length; i++) {
+      bindPrecisionRangePointer(sliders[i]);
       if (sliders[i].getAttribute('data-sfx-pg-init') !== '1') {
         sliders[i].setAttribute('data-sfx-pg-init', '1');
         syncSliderElement(sliders[i]);
